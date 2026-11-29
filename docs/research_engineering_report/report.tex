@@ -1,0 +1,273 @@
+\documentclass[10pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{enumitem}
+\usepackage[colorlinks=true, linkcolor=blue!60!black, urlcolor=teal!70!black, citecolor=blue!60!black]{hyperref}
+
+\definecolor{codebg}{HTML}{F8FAFC}
+\definecolor{codeborder}{HTML}{CBD5E1}
+\definecolor{accent}{HTML}{059669}
+\definecolor{ink}{HTML}{0F172A}
+
+\lstset{
+  backgroundcolor=\color{codebg},
+  frame=single,
+  rulecolor=\color{codeborder},
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  xleftmargin=4pt,
+  xrightmargin=4pt,
+  aboveskip=6pt,
+  belowskip=6pt,
+}
+
+\setlength{\parskip}{5pt}
+\setlength{\parindent}{0pt}
+
+\title{\textbf{From Research Prototype to Research-Grade Scientific Software:\\
+A Case Study in Clifford Neural Score Dynamics (\texttt{A-Block})}}
+
+\author{%
+  Erick Oduniyi\\
+  MIT / Intelligent Interfaces Group\\
+  Cambridge, MA\\
+  \texttt{erick000@media.mit.edu}
+}
+\date{November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Workshop papers in scientific machine learning frequently ship as fragile prototypes: flat scripts with hardcoded CPU tensors, unconstrained neural heads that diverge from theoretical assumptions, single-snapshot evaluations, and undocumented visual or metric pipelines. While sufficient to demonstrate an initial idea, such prototypes resist extension, verification, and community adoption. Using \texttt{A-Block}---a 2D and direct-sum $2K$-D Clifford Geometric Algebra ($\operatorname{Cl}(2,0)$) neural score-matching framework originally accepted at the ML4PS Workshop at NeurIPS 2026---as a concrete case study, this technical report documents a systematic, four-pillar methodology for upgrading a workshop prototype into a research-grade scientific software system. We detail how closing the gap between Fokker--Planck theory and neural parameterization (\texttt{MeasurePreservingCliffordNet}), upgrading numerical SDE integration from Euler--Maruyama to 2nd-order Heun, refactoring flat scripts into a backwards-compatible PEP~621 package (\texttt{import ablock}) with CUDA/MPS portability, and establishing physics-invariant unit tests and CI/CD pipelines yielded a $13.4\times$ reduction in Boltzmann Wasserstein error on the M\"uller--Brown surface and a $2.3\times$ reduction on the periodic Alanine Dipeptide $(\phi,\psi)$ torus in identical wall-clock time. We conclude with a transparent build/debugging diagnostics log of real failures caught during the upgrade and a reusable 10-point checklist for scientific ML practitioners.
+\end{abstract}
+
+\tableofcontents
+\vspace{4pt}
+\hrule
+\vspace{8pt}
+
+% ============================================================================
+\section{Introduction: The Prototype-to-System Gap}
+% ============================================================================
+
+Scientific machine learning (SciML) projects typically follow a two-stage trajectory. In Stage~1 (\emph{prototype}), a researcher rapidly iterates across notebooks, plotting scripts, and LaTeX drafts to validate a hypothesis under a conference deadline. In Stage~2 (\emph{research-grade system}), the same codebase must support rigorous ablations, higher-dimensional generalizations, hardware portability, automated verification, and external contributors---all without breaking reproducibility of the already-published Stage~1 results.
+
+In the case of \texttt{A-Block}~\cite{oduniyi2026ablock}, the ML4PS camera-ready submission established a 2D Clifford rotor-dilator update $\mathbf{f}(\mathbf{x}) = (\sigma I - \kappa)\nabla V_\theta(\mathbf{x})$ coupled with Denoising Score Matching (DSM), alongside sufficient Fokker--Planck conditions for Boltzmann stationarity. However, the honest limitations surfaced during peer review and camera-ready calibration exposed five classic prototype gaps:
+\begin{enumerate}[leftmargin=18pt, itemsep=2pt]
+    \item \textbf{Theory--Architecture Gap:} The paper proved that $\sigma = \sigma(V_\theta(\mathbf{x}))$ and calibrated constant $\kappa$ guarantee a divergence-free circulatory current ($\nabla \cdot \mathbf{J}_{\text{irr}}(\rho_{\text{B}}) = 0$), yet the prototype MLP output unconstrained position-dependent heads $\sigma(\mathbf{x}), \kappa(\mathbf{x})$ that received no DSM gradients.
+    \item \textbf{Numerical Discretization Bias:} Explicit Euler--Maruyama integration of rotational drift $\sigma I \nabla V_\theta$ introduces $O(dt^2)$ outward centrifugal drift, distorting stationary distributions at finite timesteps.
+    \item \textbf{Benchmark Scope:} Evaluation was limited to terminal ($t=T$) snapshots on a single 2D three-basin synthetic potential and a rasterized glyph, without time-resolved convergence curves or canonical physical-chemistry benchmarks.
+    \item \textbf{Packaging \& Hardware Coupling:} Core modules lived under an unnamespaced \texttt{src/} folder with hardcoded CPU tensor constructors and duplicated operator math across files.
+    \item \textbf{Verification \& CI/CD:} Unit tests verified basic tensor shapes rather than mathematical invariants, and no continuous integration workflow guarded regressions.
+\end{enumerate}
+
+Table~\ref{tab:prototype_vs_system} summarizes the before-and-after transformation executed across three atomic engineering phases in \texttt{https://github.com/eoduniyi/ablock}.
+
+\begin{table}[t]
+\centering
+\caption{Comparison between the Stage~1 ML4PS workshop prototype (\texttt{v1.0}) and the upgraded Stage~2 research-grade system (\texttt{v1.1}).}
+\label{tab:prototype_vs_system}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\linewidth}{@{}lXX@{}}
+\toprule
+\textbf{Dimension} & \textbf{Stage 1: Workshop Prototype} & \textbf{Stage 2: Research-Grade System} \\
+\midrule
+\textbf{Stationarity Invariant} & Unconstrained $\sigma(\mathbf{x}), \kappa(\mathbf{x})$ heads; non-Boltzmann finite-time drift & \texttt{MeasurePreservingCliffordNet}: $\sigma_\phi(V_\theta)$ enforces $\nabla\cdot\mathbf{J}_{\text{irr}}(\rho_{\text{B}})\equiv 0$ by construction \\
+\textbf{Dimensionality} & 2D planar $\operatorname{Cl}(2,0)$ only & Direct-sum $\bigoplus_{k=1}^K \operatorname{Cl}(2,0)$ (\texttt{DirectSumCliffordNet}, $O(K\cdot N)$ scaling) \\
+\textbf{SDE Integrator} & 1st-order Euler--Maruyama ($O(dt^2)$ outward centrifugal bias) & 2nd-order Heun predictor--corrector + periodic torus wrapping on $[-\pi,\pi]^{2K}$ \\
+\textbf{Benchmarks} & Terminal snapshots on 3-basin synthetic potential + glyph & Time-resolved $\mathcal{W}_1(t)$ convergence on M\"uller--Brown \& Alanine Dipeptide torus \\
+\textbf{Packaging} & Flat \texttt{src/} imports, legacy \texttt{setup.py}, CPU-only tensors & Canonical \texttt{ablock/} PEP~621 package (\texttt{pyproject.toml}), \texttt{src/} shims, CUDA/MPS/CPU \\
+\textbf{Verification} & 4 basic shape/smoke tests, manual execution & 10 physics-invariant tests (autograd $\nabla\cdot\mathbf{J}_{\text{irr}}=0$, 8D orthogonality, $2\pi$-periodicity) + GitHub Actions CI \\
+\textbf{Communication} & Static PDF + standalone scripts & Pre-executed guided-tour notebook + GitHub Pages live \texttt{p5.js} web demos \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ============================================================================
+\section{Pillar I: Closing the Theory-to-Implementation Gap}
+% ============================================================================
+
+A defining practice of research-grade scientific software is encoding theoretical assumptions directly into the \emph{type and architecture} of the model rather than leaving them as unenforced prose caveats.
+
+\subsection{Enforcing Fokker--Planck Stationarity by Construction}
+Under the overdamped It\^o SDE
+\begin{equation}
+d\mathbf{x} = \gamma^{-1}\bigl(\sigma(\mathbf{x}) I - \kappa(\mathbf{x})\bigr)\nabla V_\theta(\mathbf{x})\,dt + \sqrt{2D}\,d\mathbf{W}_t, \qquad D = k_B T / \gamma,
+\end{equation}
+the Boltzmann density $\rho_{\text{B}}(\mathbf{x}) = Z^{-1}\exp(-\kappa V_\theta(\mathbf{x})/k_B T)$ is stationary whenever $\kappa$ is constant and the circulatory current $\mathbf{J}_{\text{irr}} = \gamma^{-1}\sigma(\mathbf{x}) I \nabla V_\theta \rho_{\text{B}}$ is divergence-free. By the product rule:
+\begin{equation}
+\nabla \cdot \mathbf{J}_{\text{irr}}(\rho_{\text{B}}) = \gamma^{-1}\bigl(\nabla \sigma \cdot I \nabla V_\theta\bigr)\rho_{\text{B}} + \gamma^{-1}\sigma \bigl(\nabla \rho_{\text{B}} \cdot I \nabla V_\theta\bigr) + \gamma^{-1}\sigma\rho_{\text{B}}\underbrace{\nabla\cdot(I\nabla V_\theta)}_{0}.
+\end{equation}
+The second term vanishes identically because $\nabla \rho_{\text{B}} \parallel \nabla V_\theta \perp I\nabla V_\theta$. The first term vanishes identically if and only if $\sigma$ is constant along level sets of $V_\theta$, i.e., $\sigma(\mathbf{x}) = \sigma_\phi(V_\theta(\mathbf{x}))$.
+
+In \texttt{ablock/models.py}, \texttt{MeasurePreservingCliffordNet} enforces this invariant structurally: a 1D subnetwork \texttt{sigma\_net} takes the scalar output $V_\theta(\mathbf{x})\in\mathbb{R}$ (not $\mathbf{x}$) as its sole input, while $\kappa$ is stored as a registered scalar buffer:
+\begin{lstlisting}[language=Python]
+class MeasurePreservingCliffordNet(nn.Module):
+    def forward(self, x):
+        V = self.V_net(x)                             # (N, 1)
+        sigma = torch.tanh(self.sigma_net(V)) * self.sigma_scale
+        kappa = self.kappa_val.expand_as(V)           # constant calibrated dilator
+        return V, sigma, kappa
+\end{lstlisting}
+Because PyTorch autograd differentiates through \texttt{sigma\_net(V)}, $\nabla_{\mathbf{x}} \sigma = \sigma'(V_\theta)\nabla_{\mathbf{x}} V_\theta$ is orthogonal to $I\nabla_{\mathbf{x}} V_\theta$ to machine precision for \emph{any} network weights $\theta, \phi$.
+
+\subsection{Direct-Sum Factorization for $2K$-Dimensional Dihedral Spaces}
+A monolithic $D$-dimensional Clifford algebra $\operatorname{Cl}(D,0)$ has $2^D$ basis blades, which is intractable for macromolecular backbones with $K$ Ramachandran dihedral pairs $(\phi_k, \psi_k)$. Instead, \texttt{DirectSumCliffordNet} and \texttt{apply\_direct\_sum\_clifford\_rotor\_dilator} implement the direct-sum algebra $\bigoplus_{k=1}^K \operatorname{Cl}(2,0)$ on $\mathbb{R}^{2K}$ by reshaping $\nabla V_\theta \in \mathbb{R}^{N\times 2K}$ into $(N, K, 2)$ pairs and applying independent $90^\circ$ planar bivector rotations per dihedral hinge, scaling strictly as $O(K\cdot N)$.
+
+% ============================================================================
+\section{Pillar II: Numerical Fidelity and Benchmark Rigor}
+% ============================================================================
+
+\subsection{Eliminating Rotational Discretization Drift with 2nd-Order Heun}
+Even when a continuous-time SDE preserves $\rho_{\text{B}}$, 1st-order explicit Euler--Maruyama takes a straight tangent step $\Delta\mathbf{x} = dt\,\sigma I \nabla V(\mathbf{x})$ off curved equipotential level sets, systematically increasing potential energy by $O(dt^2)$ at every step. In \texttt{ablock/samplers.py}, \texttt{simulate\_measure\_preserving\_sde} upgrades the drift step to a 2nd-order Heun predictor--corrector:
+\begin{align}
+\tilde{\mathbf{x}}_{t+1} &= \mathbf{x}_t + dt\,\mathbf{f}(\mathbf{x}_t) + \Delta\mathbf{W}_t, \\
+\mathbf{x}_{t+1} &= \mathbf{x}_t + \tfrac{1}{2}dt\,\bigl(\mathbf{f}(\mathbf{x}_t) + \mathbf{f}(\tilde{\mathbf{x}}_{t+1})\bigr) + \Delta\mathbf{W}_t,
+\end{align}
+with optional periodic wrapping $(\mathbf{x} + \pi) \bmod 2\pi - \pi$ onto the dihedral torus $[-\pi,\pi]^{2K}$ and gradient-norm clipping (\texttt{max\_grad\_norm=50.0}) to guard steep repulsive walls.
+
+\subsection{Canonical Physical Benchmarks and Time-Resolved Convergence}
+To move beyond terminal snapshots on one synthetic potential, we added two canonical benchmarks in \texttt{ablock/potentials.py} and \texttt{benchmarks/run\_measure\_preserving\_benchmark.py}:
+\begin{enumerate}[leftmargin=18pt, itemsep=2pt]
+    \item \textbf{M\"uller--Brown Potential} (\texttt{scale=0.05}, $N=1{,}500$, $T=1{,}500$, $dt=0.002$, $k_B T=1.2$): Particles are initialized in the right-hand minimum $(0.623, 0.028)$ and must traverse two saddle barriers to equilibrate with the global minimum $(-0.558, 1.442)$.
+    \item \textbf{Periodic Alanine Dipeptide Torus} ($(\phi,\psi)\in[-\pi,\pi]^2$, $N=1{,}500$, $T=1{,}200$, $dt=0.01$, $k_B T=1.0$): $C^\infty$, strictly $2\pi$-periodic Ramachandran surface with four conformational wells ($C_{7\text{eq}}/\beta$, $\alpha_R$, $C_{7\text{ax}}$, $\alpha_L$) and a $\phi=0$ syn-eclipsed steric barrier.
+\end{enumerate}
+
+As shown in Figure~\ref{fig:convergence} and Table~\ref{tab:convergence}, enforcing Proposition~1 by construction paired with Heun integration resolves the mixed finite-time trade-off observed in the ML4PS prototype: Measure-Preserving A-Block strictly accelerates exact Boltzmann $\mathcal{W}_1(t)$ convergence in identical wall-clock time.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.96\linewidth]{../../output/measure_preserving_benchmarks.png}
+\caption{Time-resolved Sliced 1-Wasserstein ($\mathcal{W}_1 \downarrow$) convergence against exact grid-based Boltzmann samples using 2nd-order Heun integration. On M\"uller--Brown (left), Measure-Preserving A-Block ($\sigma=2.5$) achieves $13.4\times$ lower final $\mathcal{W}_1$ ($0.0191$ vs.\ $0.2562$) and reaches Langevin's $t=1{,}500$ accuracy in under $450$ steps. On the periodic Alanine Dipeptide torus (right), A-Block ($\sigma=2.0$) achieves $2.3\times$ lower final $\mathcal{W}_1$ ($0.0588$ vs.\ $0.1350$) in identical wall-clock time.}
+\label{fig:convergence}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Post-ML4PS Heun convergence benchmark summary (\texttt{output/measure\_preserving\_benchmarks.json}).}
+\label{tab:convergence}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Benchmark (Heun Integrator)} & \textbf{Standard Langevin} $\mathcal{W}_1\downarrow$ & \textbf{Measure-Preserving A-Block} $\mathcal{W}_1\downarrow$ & \textbf{Gain} & \textbf{Wall-Clock} \\
+\midrule
+M\"uller--Brown ($N=1{,}500, T=1{,}500$) & $0.2562$ & $\mathbf{0.0191}$ ($\sigma=2.5$) & $13.4\times$ & $1.03\text{ s}$ vs.\ $1.03\text{ s}$ \\
+Alanine Dipeptide Torus ($N=1{,}500, T=1{,}200$) & $0.1350$ & $\mathbf{0.0588}$ ($\sigma=2.0$) & $2.3\times$ & $1.35\text{ s}$ vs.\ $1.35\text{ s}$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+% ============================================================================
+\section{Pillar III: Software Architecture, Portability, and Backwards Compatibility}
+% ============================================================================
+
+Refactoring a published research codebase carries a unique constraint: \emph{every script referenced in the published paper must continue to run verbatim}. We adopted four engineering patterns to satisfy both cleanliness and legacy compatibility:
+
+\begin{itemize}[leftmargin=16pt, itemsep=3pt]
+    \item \textbf{Canonical Package + Re-Export Shims:} All canonical code now resides in \texttt{ablock/} (\texttt{models.py}, \texttt{potentials.py}, \texttt{samplers.py}, \texttt{training.py}, \texttt{metrics.py}, \texttt{device.py}), exposed via a PEP~621 \texttt{pyproject.toml} so downstream users can \texttt{pip install -e .} and run \texttt{import ablock}. Each legacy \path{src/*.py} file was replaced by a two-line re-export shim (\texttt{from ablock.models import *}), keeping all ML4PS reproduction scripts and notebooks 100\% functional with zero code duplication.
+    \item \textbf{Single Source of Truth for Operators:} Inline re-implementations of the bivector rotation in \texttt{samplers.py} were replaced with calls to \path{apply_clifford_rotor_dilator} and \path{apply_direct_sum_clifford_rotor_dilator}.
+    \item \textbf{Device-Agnostic Execution (CUDA / MPS / CPU):} Added \path{ablock.get_device(prefer_mps=True)} and refactored potential parameters and \path{calc_basin_masks} to match \texttt{x.device}, enabling seamless execution on Apple Silicon MPS and NVIDIA CUDA GPUs.
+    \item \textbf{Atomic Git Hygiene:} Each logical milestone (core pipeline, benchmarks, typography standardization, tutorials, camera-ready paper, research upgrades, package refactor, web demos) was committed atomically with conventional commit prefixes (\texttt{feat}, \texttt{fix}, \texttt{refactor}, \texttt{docs}) so \texttt{git log} serves as an auditable research changelog.
+\end{itemize}
+
+% ============================================================================
+\section{Pillar IV: Physics-Invariant Testing, Provenance, and Interactive Communication}
+% ============================================================================
+
+\subsection{Testing Mathematical Invariants, Not Just Shapes}
+Standard software tests check return shapes or non-crash execution; \emph{scientific} software tests should assert physical and mathematical laws. Our 10-test suite (\texttt{pytest tests/ -v}, running in $<1.5\text{ s}$) verifies:
+\begin{itemize}[leftmargin=16pt, itemsep=2pt]
+    \item \textbf{Autograd Divergence-Free Law} (\path{test_measure_preserving_zero_circulatory_divergence}): Differentiates $\mathbf{J}_{\text{irr}} = \sigma(V_\theta) I \nabla V_\theta \rho_{\text{B}}$ with respect to $\mathbf{x}$ and asserts $\max |\nabla\cdot\mathbf{J}_{\text{irr}}| < 10^{-4}$.
+    \item \textbf{High-Dimensional Orthogonality} (\path{test_direct_sum_clifford_orthogonality}): Asserts $\nabla V_\theta \cdot (\sigma I \nabla V_\theta) = 0$ in $2K=8$ dimensions.
+    \item \textbf{Exact Torus Periodicity} (\path{test_muller_brown_and_alanine_dipeptide_potentials}): Asserts $V(\phi+2\pi, \psi+2\pi) = V(\phi,\psi)$ and strict 1D output shape \texttt{(N,)}.
+    \item \textbf{Device Portability \& Shim Parity} (\path{test_package_and_device.py}): Verifies identical class identity between \texttt{ablock.*} and \texttt{src.*} and end-to-end execution on \path{get_device()} (MPS/CUDA/CPU).
+\end{itemize}
+
+\subsection{Artifact Provenance and Live Dissemination}
+To eliminate the gap between paper claims and code artifacts, we paired \texttt{PROVENANCE.md} (mapping every figure, table, seed, and hyperparameter to its generating script and checkpoint \path{output/clifford_score_net.pt}) with \texttt{CITATION.cff}, a pre-executed guided-tour notebook (\path{notebooks/00_ablock_guided_tour_and_sketches.ipynb}) containing five self-contained intuition sketches, and a static GitHub Pages landing page (\texttt{index.html}) hosting the live \texttt{p5.js} Petri-dish visualizers (including multi-line and panoramic 1-line \emph{Ad Astra per Aspera} layouts).
+
+% ============================================================================
+\section{Build, Verification, and CI/CD Diagnostics Log}
+% ============================================================================
+
+Transparently documenting build failures and subtle engineering bugs is one of the highest-leverage learning tools in scientific software engineering. Table~\ref{tab:diagnostics} records five concrete defects and warnings encountered during the \texttt{A-Block} upgrade, their root causes, and their permanent fixes.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Diagnostics log of real build, numerical, rendering, and CI/CD issues caught and resolved during the upgrade.}
+\label{tab:diagnostics}
+\renewcommand{\arraystretch}{1.18}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{3.8cm}>{\raggedright\arraybackslash}p{4.0cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Issue / Symptom} & \textbf{Root Cause} & \textbf{Resolution} & \textbf{Prevention Guard} \\
+\midrule
+\textbf{1. SIGKILL (Exit 137) on Alanine Dipeptide} & \texttt{phi = x[:, 0:1]} had shape \texttt{(N,1)}; adding to \texttt{(N,)} broadcast to an \texttt{(N,N)} matrix ($830\text{ MB}$ on $120^2$ grid). & Changed \texttt{steric\_wall} to index \texttt{x[:, 0]} (1D shape \texttt{(N,)}), cutting runtime from OOM to $1.35\text{ s}$. & Added \texttt{assert ad(pts).shape == (2,)} in \path{test_research_upgrades.py}. \\
+\textbf{2. \texttt{pytest.ini} Config Shadowing Warning} & \texttt{pytest} emitted \texttt{WARNING: ignoring pytest config in pyproject.toml!} because legacy \texttt{pytest.ini} took precedence. & Removed redundant \texttt{pytest.ini}; \texttt{pytest} now loads \texttt{pyproject.toml} directly with zero warnings. & Monitor \texttt{pytest} header warnings in CI (\path{.github/workflows/ci.yml}). \\
+\textbf{3. Mangled GitHub Markdown Math} & CommonMark parsed \texttt{\_...\_} inside multi-subscript inline \texttt{\$...\$} as italics before MathJax ran; \texttt{\textbackslash operatorname} unsupported. & Replaced \texttt{\textbackslash operatorname} with \texttt{\textbackslash text}; ensured $\le 1$ underscore per inline \texttt{\$...\$} span and dedicated \texttt{\$\$} blocks. & Automated regex audit verifying $0$ multi-underscore inline spans across \texttt{.md}/\texttt{.ipynb}. \\
+\textbf{4. Visual Overlaps in Camera-Ready PDF} & Missing \texttt{zorder=12} let particles draw over Fig.~3(c) badge; negative \texttt{\textbackslash vspace} caused caption collisions; main-conference footer. & Raised badge \texttt{zorder=12}, removed negative \texttt{\textbackslash vspace} hacks, separated Table~1 and Fig.~1, updated workshop footer. & Visual page-by-page PDF inspection after every LaTeX compile. \\
+\textbf{5. Sandbox \texttt{git} \& CI Portability} & macOS \path{/usr/bin/git} shim failed under sandboxed \texttt{xcode-select}; SSH signing key unavailable in CI/sandbox. & Used CommandLineTools \texttt{git} locally and added Ubuntu GitHub Actions CI (\texttt{ci.yml}) testing Python 3.10 \& 3.11. & Decouple CI test execution from local developer signing/GPU state. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Current CI/CD Verification Status.}
+Running \texttt{pytest tests/ -v} locally loads \texttt{pyproject.toml} with zero warnings and passes \textbf{10/10 tests in 1.43~seconds} across \path{tests/test_pipeline.py} (4~tests), \path{tests/test_research_upgrades.py} (4~tests), and \path{tests/test_package_and_device.py} (2~tests). JavaScript syntax verification (\texttt{node --check} on \path{interactive/magic_apertures/sketch.js}) exits cleanly with code~0. The GitHub Actions workflow (\path{.github/workflows/ci.yml}) mirrors this exact test matrix on \texttt{ubuntu-latest} for Python~3.10 and~3.11 using lightweight CPU PyTorch wheels to keep CI runtime under two minutes.
+
+% ============================================================================
+\section{A Reusable 10-Point Upgrade Checklist}
+% ============================================================================
+
+For researchers transitioning a workshop prototype into a durable scientific software library, we distill our experience into ten concrete steps:
+\begin{enumerate}[leftmargin=18pt, itemsep=2pt]
+    \item \textbf{Freeze the published baseline} (via a git commit/tag) before making architectural changes.
+    \item \textbf{Encode mathematical invariants into architectures} (e.g., $\sigma(V_\theta)$ for zero divergence) rather than relying on post-hoc caveats.
+    \item \textbf{Upgrade 1st-order integrators} when drifts have rotational/skew-symmetric components, and verify against exact reference distributions.
+    \item \textbf{Replace terminal-only metrics with time-resolved convergence curves} ($\mathcal{W}_1(t)$, ESS, transition rates) on canonical community benchmarks.
+    \item \textbf{Refactor into a PEP~621 package (\texttt{pyproject.toml})} while keeping thin re-export shims so published scripts never break.
+    \item \textbf{Eliminate hardcoded CPU tensors} and expose a single \texttt{get\_device()} helper supporting CUDA, Apple Silicon MPS, and CPU.
+    \item \textbf{Write physics-invariant unit tests} (autograd conservation/divergence laws, symmetries, periodicity, and exact output shapes).
+    \item \textbf{Automate CI on every push} using fast CPU wheels across at least two Python minor versions.
+    \item \textbf{Maintain a \texttt{PROVENANCE.md} and \texttt{CITATION.cff}} mapping every figure, seed, and weight file to its generating script.
+    \item \textbf{Provide an intuition-first entry point} (a pre-executed guided notebook and/or live browser demo) alongside raw reproduction scripts.
+\end{enumerate}
+
+\begin{thebibliography}{9}
+\bibitem{oduniyi2026ablock}
+Erick Oduniyi.
+\textit{A-Block: Clifford Score Dynamics}.
+9th Workshop on Machine Learning and the Physical Sciences (ML4PS @ NeurIPS), 2026.
+\url{https://openreview.net/forum?id=t1UaaGEPJB}.
+
+\bibitem{muller1979location}
+Klaus M\"uller and Leo~D. Brown.
+Location of saddle points and minimum energy paths by a constrained simplex optimization procedure.
+\textit{Theoretical Chemistry Accounts}, 53(1):75--93, 1979.
+
+\bibitem{hwang2005accelerating}
+Chii-Ruey Hwang, Shu-Yin Hwang-Ma, and Shuenn-Jyi Sheu.
+Accelerating diffusions.
+\textit{The Annals of Applied Probability}, 15(2):1433--1444, 2005.
+
+\bibitem{duncan2016variance}
+Andrew~B. Duncan, Tony Leli\`evre, and Grigorios~A. Pavliotis.
+Variance reduction using nonreversible Langevin samplers.
+\textit{Journal of Statistical Physics}, 163(3):457--491, 2016.
+\end{thebibliography}
+
+\end{document}
