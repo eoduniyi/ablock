@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A-Block: Clifford Score Dynamics</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #070a16;
+      --panel: #0e1429;
+      --border: #1f2b4d;
+      --text: #e6edf8;
+      --muted: #93a4c7;
+      --gold: #f5c355;
+      --emerald: #10b981;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Space Grotesk", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at 50% 0%, #121b38 0%, var(--bg) 60%);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 48px 24px 72px;
+    }
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 20px;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 12px;
+    }
+    .badge {
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(14, 20, 41, 0.85);
+      color: var(--text);
+      text-decoration: none;
+      transition: border-color 0.2s, transform 0.15s;
+    }
+    .badge:hover { border-color: var(--gold); transform: translateY(-1px); }
+    .badge.primary { border-color: var(--emerald); color: #a7f3d0; }
+    h1 {
+      font-size: clamp(2rem, 4.5vw, 3.1rem);
+      margin: 0 0 8px;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      color: var(--muted);
+      font-size: 1.05rem;
+      margin: 0 0 28px;
+    }
+    .hero-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      margin-bottom: 32px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    .hero-card img {
+      width: 100%;
+      display: block;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 18px;
+      margin: 28px 0 40px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 1.12rem;
+      color: var(--gold);
+    }
+    .card p {
+      margin: 0 0 16px;
+      font-size: 0.94rem;
+      color: var(--muted);
+    }
+    .btn {
+      display: inline-block;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 12.5px;
+      padding: 9px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #162040;
+      color: var(--text);
+      text-decoration: none;
+      text-align: center;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .btn:hover { background: #1e2c57; border-color: var(--gold); }
+    .figure-block {
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 16px;
+      margin-top: 16px;
+    }
+    .figure-block img {
+      width: 100%;
+      display: block;
+    }
+    h2 {
+      font-size: 1.45rem;
+      margin: 40px 0 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+    code {
+      font-family: "IBM Plex Mono", monospace;
+      background: rgba(255, 255, 255, 0.07);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.9em;
+    }
+    footer {
+      margin-top: 56px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 12px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <div class="badge-row">
+      <a class="badge primary" href="paper/main.pdf">ML4PS @ NeurIPS 2026 PDF</a>
+      <a class="badge" href="https://openreview.net/forum?id=t1UaaGEPJB">OpenReview</a>
+      <a class="badge" href="https://github.com/eoduniyi/ablock">GitHub Repository</a>
+      <a class="badge" href="notebooks/00_ablock_guided_tour_and_sketches.ipynb">Guided Tour Notebook</a>
+    </div>
+
+    <h1>A-Block: Clifford Score Dynamics</h1>
+    <p class="subtitle">
+      Erick Oduniyi &middot; MIT / Intelligent Interfaces Group &middot;
+      2D and Direct-Sum 2K-D Clifford Geometric Algebra <code>Cl(2,0)</code> rotor-dilator score dynamics
+    </p>
+
+    <div class="hero-card">
+      <img src="paper/d.png" alt="A-Block Multi-Aperture Active Form Ensemble" />
+    </div>
+
+    <h2>Interactive Browser Demos</h2>
+    <div class="grid">
+      <div class="card">
+        <div>
+          <h3>Bioluminescent Petri-Dish Typography</h3>
+          <p>
+            Live <code>p5.js</code> multi-aperture simulation featuring <strong>Ad Astra per Aspera</strong>
+            (4-line, 2-line, and 1-line layouts via <code>[L]</code>) plus <em>MAGIC</em>, <em>LOVE</em>, and live typing.
+          </p>
+        </div>
+        <a class="btn" href="interactive/magic_apertures/index.html">Launch Petri-Dish Visualizer &rarr;</a>
+      </div>
+
+      <div class="card">
+        <div>
+          <h3>Point Measures vs. Proximity Graphs</h3>
+          <p>
+            Interactive comparison of <code>O(N&sup2;)</code> pairwise interaction graphs against
+            <code>O(N)</code> empirical point measures evolving in a shared Clifford score field.
+          </p>
+        </div>
+        <a class="btn" href="interactive/proposition1_visualizer/index.html">Launch Scaling Visualizer &rarr;</a>
+      </div>
+    </div>
+
+    <h2>Measure-Preserving Convergence (Post-ML4PS Extensions)</h2>
+    <p style="color: var(--muted);">
+      Enforcing Proposition 1 by construction (<code>MeasurePreservingCliffordNet</code> with level-set rotor
+      <code>&sigma;(V_&theta;)</code>) paired with 2nd-order Heun rotational integration accelerates exact Boltzmann
+      convergence on both the 2D M&uuml;ller&ndash;Brown surface (<strong>13.4&times; lower W1</strong>) and the
+      periodic Alanine Dipeptide <code>(&phi;, &psi;)</code> torus (<strong>2.3&times; lower W1</strong>) in identical wall-clock time.
+    </p>
+    <div class="figure-block">
+      <img src="output/measure_preserving_benchmarks.png" alt="Muller-Brown and Alanine Dipeptide Convergence Curves" />
+    </div>
+
+    <footer>
+      A-Block &middot; Licensed under CC BY 4.0 &middot; <code>pip install -e .</code> &rarr; <code>import ablock</code>
+    </footer>
+  </main>
+</body>
+</html>

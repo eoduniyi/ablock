@@ -15,13 +15,37 @@ let isContained = true; // Default: contained inside respective dishes
 
 let gridTop = 45;
 
-let wordBank = ["MAGIC", "LOVE", "TETA", "THANKS", "LIGHT", "DARK", "FULL_SEQ", "FULL_SHUF"];
+let wordBank = [
+  "AD_ASTRA_4LINE",
+  "AD_ASTRA_2LINE",
+  "AD_ASTRA_1LINE",
+  "MAGIC",
+  "LOVE",
+  "TETA",
+  "THANKS",
+  "LIGHT",
+  "DARK",
+  "FULL_SEQ",
+  "FULL_SHUF"
+];
 let currentWordIdx = 0;
-let activeWord = "MAGIC";
+let activeWord = "AD ASTRA PER ASPERA";
+let activePaletteKey = "AD_ASTRA";
 let isCustomPaletteMode = true; // Default: unique color theme per word! Toggle with M key.
 let textOrientation = 'LR'; // 'LR' (Left-to-Right Horizontal) or 'TD' (Top-to-Down Vertical). Toggle with O key.
 
 const specimenPalettes = {
+  "AD_ASTRA": {
+    name: "ASTRAL GOLD",
+    bg: [7, 10, 22],
+    agar: [13, 19, 38],
+    border: [75, 105, 165],
+    nodeCore: [255, 250, 225],
+    nodeOuter: [245, 195, 85],
+    glassRim: [175, 210, 255],
+    accent: [245, 205, 110],
+    hud: [215, 228, 255]
+  },
   "MAGIC": {
     name: "VIOLET SPECTRUM",
     bg: [15, 10, 24],
@@ -103,21 +127,81 @@ const specimenPalettes = {
 
 function getActivePalette() {
   if (!isCustomPaletteMode) return specimenPalettes["DEFAULT"];
-  return specimenPalettes[activeWord] || specimenPalettes["DEFAULT"];
+  return specimenPalettes[activePaletteKey] || specimenPalettes[activeWord] || specimenPalettes["DEFAULT"];
+}
+
+function resizeSimulationCanvas(w, h) {
+  if (width !== w || height !== h) {
+    resizeCanvas(w, h);
+  }
+  if (letterGraphics) {
+    letterGraphics.remove();
+  }
+  letterGraphics = createGraphics(w, h);
+  letterGraphics.pixelDensity(1);
 }
 
 function setup() {
   createCanvas(600, 600 + gridTop);
   pixelDensity(1); // Ensure 1:1 pixel mapping for get() and pixels[]
-  
+
   letterGraphics = createGraphics(width, height);
   letterGraphics.pixelDensity(1);
-  
-  setWord(activeWord);
+
+  loadBankItem(wordBank[currentWordIdx]);
+}
+
+function loadBankItem(target) {
+  if (target === "AD_ASTRA_4LINE") {
+    setPhrase(["AD", "ASTRA", "PER", "ASPERA"], "AD ASTRA PER ASPERA [4-LINE]", "AD_ASTRA", 600, 600 + gridTop);
+  } else if (target === "AD_ASTRA_2LINE") {
+    setPhrase(["AD ASTRA", "PER ASPERA"], "AD ASTRA PER ASPERA [2-LINE]", "AD_ASTRA", 960, 260 + gridTop);
+  } else if (target === "AD_ASTRA_1LINE") {
+    let w = constrain(windowWidth - 32, 960, 1400);
+    let h = (textOrientation === 'TD') ? 1140 + gridTop : 160 + gridTop;
+    if (textOrientation === 'TD') {
+      setPhrase("AD ASTRA PER ASPERA".split(''), "AD ASTRA PER ASPERA [1-COL]", "AD_ASTRA", 220, h);
+    } else {
+      setPhrase(["AD ASTRA PER ASPERA"], "AD ASTRA PER ASPERA [1-LINE]", "AD_ASTRA", w, h);
+    }
+  } else if (target === "FULL_SEQ") {
+    setFullAlphabetSequential();
+  } else if (target === "FULL_SHUF") {
+    setFullAlphabetShuffled();
+  } else {
+    setWord(target);
+  }
+}
+
+function setPhrase(lines, displayTitle, paletteKey, targetW, targetH) {
+  activeWord = displayTitle;
+  activePaletteKey = paletteKey || "DEFAULT";
+
+  let cleanLines = lines.map(l => l.toUpperCase());
+  gridRows = cleanLines.length;
+  gridCols = max(1, ...cleanLines.map(l => l.length));
+  gridLetters = new Array(gridCols * gridRows).fill("");
+
+  for (let r = 0; r < gridRows; r++) {
+    let lineStr = cleanLines[r];
+    let padLeft = floor((gridCols - lineStr.length) / 2);
+    for (let i = 0; i < lineStr.length; i++) {
+      let ch = lineStr[i];
+      if (ch >= 'A' && ch <= 'Z') {
+        gridLetters[r * gridCols + padLeft + i] = ch;
+      }
+    }
+  }
+
+  resizeSimulationCanvas(targetW, targetH);
+  createStuff();
 }
 
 function setWord(word) {
   activeWord = word.toUpperCase().replace(/[^A-Z]/g, '');
+  activePaletteKey = activeWord;
+  resizeSimulationCanvas(600, 600 + gridTop);
+
   if (activeWord.length === 0) {
     gridCols = (textOrientation === 'LR') ? 4 : 1;
     gridRows = (textOrientation === 'LR') ? 1 : 4;
@@ -140,18 +224,13 @@ function setWord(word) {
 
 function toggleOrientation() {
   textOrientation = (textOrientation === 'LR') ? 'TD' : 'LR';
-  let target = wordBank[currentWordIdx];
-  if (target === "FULL_SEQ") {
-    setFullAlphabetSequential();
-  } else if (target === "FULL_SHUF") {
-    setFullAlphabetShuffled();
-  } else {
-    setWord(activeWord);
-  }
+  loadBankItem(wordBank[currentWordIdx]);
 }
 
 function setFullAlphabetSequential() {
   activeWord = "FULL ALPHABET (A-Z)";
+  activePaletteKey = "DEFAULT";
+  resizeSimulationCanvas(600, 600 + gridTop);
   gridCols = 6;
   gridRows = 5;
   gridLetters = new Array(gridCols * gridRows).fill("");
@@ -176,6 +255,8 @@ function setFullAlphabetSequential() {
 
 function setFullAlphabetShuffled() {
   activeWord = "RANDOM ALPHABET (A-Z)";
+  activePaletteKey = "DEFAULT";
+  resizeSimulationCanvas(600, 600 + gridTop);
   gridCols = 6;
   gridRows = 5;
   let pool = alphabet.split('');
@@ -195,14 +276,7 @@ function setFullAlphabetShuffled() {
 
 function cycleWordBank() {
   currentWordIdx = (currentWordIdx + 1) % wordBank.length;
-  let target = wordBank[currentWordIdx];
-  if (target === "FULL_SEQ") {
-    setFullAlphabetSequential();
-  } else if (target === "FULL_SHUF") {
-    setFullAlphabetShuffled();
-  } else {
-    setWord(target);
-  }
+  loadBankItem(wordBank[currentWordIdx]);
 }
 
 function draw() {
@@ -270,7 +344,7 @@ function drawTelemetryHUD() {
   let containTag = isContained ? "[C] CONTAIN:ON" : "[C] CONTAIN:OFF";
   let orientTag = `[O] ${textOrientation}`;
   let themeTag = isCustomPaletteMode ? `[M] ${pal.name}` : `[M] MONO`;
-  text(`[1-3] MODES  ${containTag}  ${orientTag}  ${themeTag}  [SPC] NEXT`, 15, gridTop / 2);
+  text(`[1-3] MODES  ${containTag}  ${orientTag}  ${themeTag}  [L] LAYOUT  [SPC] NEXT`, 15, gridTop / 2);
 }
 
 function drawTechnicalGrid() {
@@ -428,18 +502,27 @@ function keyPressed() {
     toggleOrientation();
   } else if (key === 'm' || key === 'M') {
     isCustomPaletteMode = !isCustomPaletteMode;
+  } else if (key === 'l' || key === 'L') {
+    // Cycle between 4-line, 2-line, and 1-line layouts for "Ad Astra per Aspera"
+    let adAstraPresets = ["AD_ASTRA_4LINE", "AD_ASTRA_2LINE", "AD_ASTRA_1LINE"];
+    let curPos = adAstraPresets.indexOf(wordBank[currentWordIdx]);
+    let nextPos = (curPos + 1) % adAstraPresets.length;
+    currentWordIdx = wordBank.indexOf(adAstraPresets[nextPos]);
+    loadBankItem(wordBank[currentWordIdx]);
   } else if (key === 'r' || key === 'R') {
     setFullAlphabetShuffled();
   } else if (key === ' ') {
     cycleWordBank();
   } else if (keyCode === BACKSPACE || keyCode === DELETE) {
-    if (activeWord.length > 0) {
-      setWord(activeWord.substring(0, activeWord.length - 1));
+    let baseWord = activeWord.replace(/[^A-Z]/g, '');
+    if (baseWord.length > 0) {
+      setWord(baseWord.substring(0, baseWord.length - 1));
     }
   } else if (key.length === 1 && key.toUpperCase() >= 'A' && key.toUpperCase() <= 'Z') {
     let char = key.toUpperCase();
-    if (activeWord.length < 16) {
-      setWord(activeWord + char);
+    let baseWord = activeWord.includes('[') || activeWord.includes('(') ? "" : activeWord;
+    if (baseWord.length < 16) {
+      setWord(baseWord + char);
     }
   }
 
@@ -479,12 +562,13 @@ function createStuff() {
     }
   }
   
-  // Reduced gaussian blur (2.0) to preserve sharp, crisp letter anatomy & inner holes
-  letterGraphics.filter(BLUR, 2);
+  // Scale blur and particle count/size to dish radius so 1-line and multi-line layouts stay crisp
+  let cellRadius = min(cellW, cellH) * 0.40;
+  let blurAmt = cellRadius < 26 ? 1 : 2;
+  letterGraphics.filter(BLUR, blurAmt);
   letterGraphics.loadPixels();
 
   // Clip letterGraphics outside dish bounds so no text spills into dish margin
-  let cellRadius = min(cellW, cellH) * 0.40;
   for (let y = floor(gridTop); y < height; y++) {
     for (let x = 0; x < width; x++) {
       let r = floor((y - gridTop) / cellH);
@@ -502,6 +586,9 @@ function createStuff() {
     }
   }
 
+  let effectivePerCell = floor(constrain(map(cellRadius, 18, 50, 65, numPerCell), 55, numPerCell));
+  let sizeScale = constrain(cellRadius / 42, 0.55, 1.05);
+
   // Seed particles with probability proportional to darkness (letter density)
   for (let r = 0; r < gridRows; r++) {
     for (let c = 0; c < gridCols; c++) {
@@ -513,7 +600,7 @@ function createStuff() {
       
       let count = 0;
       let attempts = 0;
-      while (count < numPerCell && attempts < numPerCell * 40) {
+      while (count < effectivePerCell && attempts < effectivePerCell * 40) {
         let ang = random(TWO_PI);
         let distR = sqrt(random()) * cellRadius;
         let x = cx + cos(ang) * distR;
@@ -523,12 +610,12 @@ function createStuff() {
         let acceptProb = map(lum, 0, 255, 0.98, 0.02);
         if (random() < acceptProb) {
           let org = createVector(x, y);
-          let radius = random(1.5, 4.0);
+          let radius = random(1.5, 4.0) * sizeScale;
           let loc = createVector(org.x + radius, org.y);
           let offSet = random(TWO_PI);
           let dir = random(1) > 0.5 ? 1 : -1;
           
-          let myBall = new Ball(org, loc, radius, dir, offSet, cx, cy, cellRadius);
+          let myBall = new Ball(org, loc, radius, dir, offSet, cx, cy, cellRadius, sizeScale);
           ballCollection.push(myBall);
           count++;
         }
@@ -539,7 +626,7 @@ function createStuff() {
 }
 
 class Ball {
-  constructor(_org, _loc, _radius, _dir, _offSet, _cx, _cy, _dishR) {
+  constructor(_org, _loc, _radius, _dir, _offSet, _cx, _cy, _dishR, _sizeScale = 1.0) {
     this.home = _org.copy(); // Permanent anchor point on the letter glyph
     this.org = _org.copy();
     this.loc = _loc;
@@ -550,7 +637,7 @@ class Ball {
     this.cy = _cy;
     this.dishR = _dishR;
     
-    this.sz = random(1.5, 2.5);
+    this.sz = random(1.5, 2.5) * _sizeScale;
     this.d = 16;
     this.luminance = 128;
   }
