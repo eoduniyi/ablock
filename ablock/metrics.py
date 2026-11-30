@@ -1,16 +1,25 @@
 import numpy as np
 import torch
+from scipy.stats import wasserstein_distance
+
 
 def calc_sliced_w1(pts_np, gt_particles, num_projections=64):
     """
     Computes Sliced 1-Wasserstein Distance (W1) across `num_projections` random 1D projections.
+    Supports both equal and unequal sample counts (N != M).
     """
     dim = pts_np.shape[1]
     projections = np.random.randn(num_projections, dim)
     projections /= np.linalg.norm(projections, axis=1, keepdims=True)
-    proj_gt = np.sort(np.dot(gt_particles, projections.T), axis=0)
-    proj_sample = np.sort(np.dot(pts_np, projections.T), axis=0)
-    return float(np.mean(np.abs(proj_gt - proj_sample)))
+    proj_gt = np.dot(gt_particles, projections.T)
+    proj_sample = np.dot(pts_np, projections.T)
+    if pts_np.shape[0] == gt_particles.shape[0]:
+        return float(np.mean(np.abs(np.sort(proj_gt, axis=0) - np.sort(proj_sample, axis=0))))
+    dists = [
+        wasserstein_distance(proj_sample[:, m], proj_gt[:, m])
+        for m in range(num_projections)
+    ]
+    return float(np.mean(dists))
 
 
 def calc_torus_sliced_w1(pts_np, gt_particles, num_projections=64):

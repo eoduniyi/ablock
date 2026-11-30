@@ -132,7 +132,7 @@ A monolithic $D$-dimensional Clifford algebra $\operatorname{Cl}(D,0)$ has $2^D$
 \section{Pillar II: Numerical Fidelity and Benchmark Rigor}
 % ============================================================================
 
-\subsection{Eliminating Rotational Discretization Drift with 2nd-Order Heun}
+\subsection{Reducing Rotational Discretization Drift with 2nd-Order Heun}
 Even when a continuous-time SDE preserves $\rho_{\text{B}}$, 1st-order explicit Euler--Maruyama takes a straight tangent step $\Delta\mathbf{x} = dt\,\sigma I \nabla V(\mathbf{x})$ off curved equipotential level sets, systematically increasing potential energy by $O(dt^2)$ at every step. In \texttt{ablock/samplers.py}, \texttt{simulate\_measure\_preserving\_sde} upgrades the drift step to a 2nd-order Heun predictor--corrector:
 \begin{align}
 \tilde{\mathbf{x}}_{t+1} &= \mathbf{x}_t + dt\,\mathbf{f}(\mathbf{x}_t) + \Delta\mathbf{W}_t, \\

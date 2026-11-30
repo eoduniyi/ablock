@@ -50,19 +50,19 @@ def simulate_multiwell_ensemble(
             x_req = x.detach().requires_grad_(True)
             V, _, kappa = model(x_req)
             gradV = torch.autograd.grad(V.sum(), x_req)[0]
-            x = x - dt * kappa * gradV + noise_amp * torch.randn_like(x)
+            x = (x - dt * kappa.detach() * gradV + noise_amp * torch.randn_like(x)).detach()
         elif method == 'rotor_only':
             x_req = x.detach().requires_grad_(True)
             V, sigma, _ = model(x_req)
             gradV = torch.autograd.grad(V.sum(), x_req)[0]
-            flow = apply_clifford_rotor_dilator(gradV, sigma=sigma, kappa=0.0)
-            x = x + dt * flow + noise_amp * torch.randn_like(x)
+            flow = apply_clifford_rotor_dilator(gradV, sigma=sigma.detach(), kappa=0.0)
+            x = (x + dt * flow + noise_amp * torch.randn_like(x)).detach()
         elif method == 'ablock':
             x_req = x.detach().requires_grad_(True)
             V, sigma, kappa = model(x_req)
             gradV = torch.autograd.grad(V.sum(), x_req)[0]
-            flow = apply_clifford_rotor_dilator(gradV, sigma=sigma, kappa=kappa)
-            x = x + dt * flow + noise_amp * torch.randn_like(x)
+            flow = apply_clifford_rotor_dilator(gradV, sigma=sigma.detach(), kappa=kappa.detach())
+            x = (x + dt * flow + noise_amp * torch.randn_like(x)).detach()
         else:
             raise ValueError(f"Unknown method: {method}")
             
@@ -137,14 +137,14 @@ def simulate_measure_preserving_sde(
         if is_neural_model:
             V, sig_out, kap_out = potential_or_model(pos_req)
             gradV = torch.autograd.grad(V.sum(), pos_req)[0]
-            sig_use = sig_out if sigma is None else sigma
-            kap_use = kap_out if kappa is None else kappa
+            sig_use = sig_out.detach() if sigma is None else sigma
+            kap_use = kap_out.detach() if kappa is None else kappa
         else:
             V = potential_or_model(pos_req)
             gradV = torch.autograd.grad(V.sum(), pos_req)[0]
             sig_eff = 1.5 if sigma is None else sigma
             kap_eff = 1.0 if kappa is None else kappa
-            sig_use = sig_eff(V) if callable(sig_eff) else sig_eff
+            sig_use = sig_eff(V.detach()) if callable(sig_eff) else sig_eff
             kap_use = kap_eff
 
         if max_grad_norm is not None:
@@ -152,7 +152,8 @@ def simulate_measure_preserving_sde(
             scale = torch.clamp(max_grad_norm / gnorm, max=1.0)
             gradV = gradV * scale
 
-        return apply_direct_sum_clifford_rotor_dilator(gradV, sigma=sig_use, kappa=kap_use) / gamma
+        flow = apply_direct_sum_clifford_rotor_dilator(gradV, sigma=sig_use, kappa=kap_use) / gamma
+        return flow.detach()
 
     t0 = time.time()
     for step in range(1, num_steps + 1):

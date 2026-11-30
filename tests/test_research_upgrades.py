@@ -104,6 +104,8 @@ def test_neural_model_coefficients_are_used_by_default():
     torch.manual_seed(99)
     x2, _, _ = simulate_measure_preserving_sde(m2, x0, num_steps=20, dt=0.01, is_neural_model=True)
     assert not torch.allclose(x1, x2, atol=1e-4), "Model sigma/kappa outputs were ignored!"
+    assert not x1.requires_grad and x1.grad_fn is None, "Sampler must not retain autograd graph across steps!"
+    assert not x2.requires_grad and x2.grad_fn is None, "Sampler must not retain autograd graph across steps!"
 
 
 def test_torus_sliced_w1_seam_invariance():
@@ -115,3 +117,7 @@ def test_torus_sliced_w1_seam_invariance():
     w1_torus = calc_torus_sliced_w1(pts_pos, pts_neg)
     assert w1_euclid > 3.0
     assert w1_torus < 0.05, f"Expected near-zero torus W1 across +/-pi seam, got {w1_torus}"
+
+    # Unequal sample counts (3 particles vs 4 reference samples) must work cleanly
+    w1_unequal = calc_torus_sliced_w1(pts_pos[:3], pts_neg[:4])
+    assert np.isfinite(w1_unequal) and w1_unequal < 0.05
