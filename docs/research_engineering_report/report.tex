@@ -8,11 +8,15 @@
 \usepackage{amsmath, amssymb, amsthm}
 \usepackage{booktabs}
 \usepackage{tabularx}
+\usepackage{caption}
 \usepackage{graphicx}
 \usepackage{xcolor}
 \usepackage{listings}
 \usepackage{enumitem}
 \usepackage[colorlinks=true, linkcolor=blue!60!black, urlcolor=teal!70!black, citecolor=blue!60!black]{hyperref}
+
+\captionsetup{skip=8pt, labelfont=bf}
+\setlength{\tabcolsep}{7pt}
 
 \definecolor{codebg}{HTML}{F8FAFC}
 \definecolor{codeborder}{HTML}{CBD5E1}
@@ -37,8 +41,7 @@
 \setlength{\parskip}{5pt}
 \setlength{\parindent}{0pt}
 
-\title{\textbf{From Research Prototype to Research-Grade Scientific Software:\\
-A Case Study in Clifford Neural Score Dynamics (\texttt{A-Block})}}
+\title{\Large\textbf{From Research Prototype to Research-Grade Software: A-Block}}
 
 \author{%
   Erick Oduniyi\\
@@ -79,19 +82,26 @@ Table~\ref{tab:prototype_vs_system} summarizes the before-and-after transformati
 
 \begin{table}[t]
 \centering
+\small
 \caption{Comparison between the Stage~1 ML4PS workshop prototype (\texttt{v1.0}) and the upgraded Stage~2 research-grade system (\texttt{v1.1}).}
 \label{tab:prototype_vs_system}
-\renewcommand{\arraystretch}{1.15}
-\begin{tabularx}{\linewidth}{@{}lXX@{}}
+\renewcommand{\arraystretch}{1.32}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \toprule
 \textbf{Dimension} & \textbf{Stage 1: Workshop Prototype} & \textbf{Stage 2: Research-Grade System} \\
 \midrule
 \textbf{Stationarity Invariant} & Unconstrained $\sigma(\mathbf{x}), \kappa(\mathbf{x})$ heads; non-Boltzmann finite-time drift & \texttt{MeasurePreservingCliffordNet}: $\sigma_\phi(V_\theta)$ enforces $\nabla\cdot\mathbf{J}_{\text{irr}}(\rho_{\text{B}})\equiv 0$ by construction \\
-\textbf{Dimensionality} & 2D planar $\operatorname{Cl}(2,0)$ only & Direct-sum $\bigoplus_{k=1}^K \operatorname{Cl}(2,0)$ (\texttt{DirectSumCliffordNet}, $O(K\cdot N)$ scaling) \\
-\textbf{SDE Integrator} & 1st-order Euler--Maruyama ($O(dt^2)$ outward centrifugal bias) & 2nd-order Heun predictor--corrector + periodic torus wrapping on $[-\pi,\pi]^{2K}$ \\
-\textbf{Benchmarks} & Terminal snapshots on 3-basin synthetic potential + glyph & Time-resolved $\mathcal{W}_1(t)$ convergence on M\"uller--Brown \& Alanine Dipeptide torus \\
-\textbf{Packaging} & Flat \texttt{src/} imports, legacy \texttt{setup.py}, CPU-only tensors & Canonical \texttt{ablock/} PEP~621 package (\texttt{pyproject.toml}), \texttt{src/} shims, CUDA/MPS/CPU \\
-\textbf{Verification} & 4 basic shape/smoke tests, manual execution & 10 physics-invariant tests (autograd $\nabla\cdot\mathbf{J}_{\text{irr}}=0$, 8D orthogonality, $2\pi$-periodicity) + GitHub Actions CI \\
+\addlinespace[4pt]
+\textbf{Dimensionality} & 2D planar $\operatorname{Cl}(2,0)$ only & Direct-sum $\bigoplus_{k=1}^K \operatorname{Cl}(2,0)$ (\texttt{DirectSumCliffordNet}, $O(K\cdot N)$) \\
+\addlinespace[4pt]
+\textbf{SDE Integrator} & 1st-order Euler--Maruyama ($O(dt^2)$ outward centrifugal bias) & 2nd-order unclipped Heun predictor--corrector + periodic wrapping on $[-\pi,\pi]^{2K}$ \\
+\addlinespace[4pt]
+\textbf{Benchmarks} & Terminal snapshots on 3-basin synthetic potential + glyph & Time-resolved $\mathcal{W}_1(t)$ on analytical M\"uller--Brown \& synthetic periodic torus \\
+\addlinespace[4pt]
+\textbf{Packaging} & Flat \texttt{src/} imports, legacy \texttt{setup.py}, CPU-only tensors & Canonical \texttt{ablock/} PEP~621 package (\texttt{pyproject.toml}), \texttt{src/} shims, CUDA / MPS / CPU \\
+\addlinespace[4pt]
+\textbf{Verification} & 4 basic shape/smoke tests, manual execution & 12 invariant \& regression tests (autograd $\nabla\cdot\mathbf{J}_{\text{irr}}=0$, 8D orthogonality, $2\pi$-periodicity, MPS, zero graph leak) + GitHub Actions CI \\
+\addlinespace[4pt]
 \textbf{Communication} & Static PDF + standalone scripts & Pre-executed guided-tour notebook + GitHub Pages live \texttt{p5.js} web demos \\
 \bottomrule
 \end{tabularx}
@@ -158,14 +168,17 @@ As shown in Figure~\ref{fig:convergence} and Table~\ref{tab:convergence}, consta
 
 \begin{table}[t]
 \centering
+\small
 \caption{Post-ML4PS single-seed analytical Heun convergence diagnostics (\texttt{output/measure\_preserving\_benchmarks.json}).}
 \label{tab:convergence}
+\renewcommand{\arraystretch}{1.35}
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{lcccc}
 \toprule
 \textbf{Analytical Benchmark (Unclipped Heun)} & \textbf{Metric} & \textbf{Standard Langevin} $\downarrow$ & \textbf{Constant-Rotor A-Block} $\downarrow$ & \textbf{Ratio} \\
 \midrule
 M\"uller--Brown ($N=1{,}500, T=1{,}500$) & Euclidean Sliced $\mathcal{W}_1$ & $0.2562$ & $\mathbf{0.0191}$ ($\sigma=2.5$) & $13.4\times$ \\
+\addlinespace[3pt]
 Synthetic Periodic Torus ($N=1{,}500, T=1{,}200$) & Periodic Torus Sliced $\mathcal{W}_1$ & $0.0629$ & $\mathbf{0.0293}$ ($\sigma=2.0$) & $2.1\times$ \\
 \bottomrule
 \end{tabular}%
@@ -190,7 +203,7 @@ Refactoring a published research codebase carries a unique constraint: \emph{eve
 % ============================================================================
 
 \subsection{Testing Mathematical Invariants, Not Just Shapes}
-Standard software tests check return shapes or non-crash execution; \emph{scientific} software tests should assert physical and mathematical laws. Our 10-test suite (\texttt{pytest tests/ -v}, running in $<1.5\text{ s}$) verifies:
+Standard software tests check return shapes or non-crash execution; \emph{scientific} software tests should assert physical and mathematical laws. Our 12-test suite (\texttt{pytest tests/ -v}, running in $<3\text{ s}$) verifies:
 \begin{itemize}[leftmargin=16pt, itemsep=2pt]
     \item \textbf{Autograd Divergence-Free Law} (\path{test_measure_preserving_zero_circulatory_divergence}): Differentiates $\mathbf{J}_{\text{irr}} = \sigma(V_\theta) I \nabla V_\theta \rho_{\text{B}}$ with respect to $\mathbf{x}$ and asserts $\max |\nabla\cdot\mathbf{J}_{\text{irr}}| < 10^{-4}$.
     \item \textbf{High-Dimensional Orthogonality} (\path{test_direct_sum_clifford_orthogonality}): Asserts $\nabla V_\theta \cdot (\sigma I \nabla V_\theta) = 0$ in $2K=8$ dimensions.
@@ -205,24 +218,31 @@ To eliminate the gap between paper claims and code artifacts, we paired \texttt{
 \section{Build, Verification, and CI/CD Diagnostics Log}
 % ============================================================================
 
-Transparently documenting build failures and subtle engineering bugs is one of the highest-leverage learning tools in scientific software engineering. Table~\ref{tab:diagnostics} records five concrete defects and warnings encountered during the \texttt{A-Block} upgrade, their root causes, and their permanent fixes.
+Transparently documenting build failures and subtle engineering bugs is one of the highest-leverage learning tools in scientific software engineering. Table~\ref{tab:diagnostics} records seven concrete defects and warnings encountered during the \texttt{A-Block} upgrade and subsequent code review, their root causes, and their permanent fixes.
 
 \begin{table}[t]
 \centering
 \footnotesize
-\caption{Diagnostics log of real build, numerical, rendering, and CI/CD issues caught and resolved during the upgrade.}
+\caption{Diagnostics log of real build, numerical, rendering, and review issues caught and resolved during the upgrade.}
 \label{tab:diagnostics}
-\renewcommand{\arraystretch}{1.18}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{3.8cm}>{\raggedright\arraybackslash}p{4.0cm}>{\raggedright\arraybackslash}X@{}}
+\renewcommand{\arraystretch}{1.32}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}p{3.9cm}>{\raggedright\arraybackslash}p{4.1cm}>{\raggedright\arraybackslash}X@{}}
 \toprule
 \textbf{Issue / Symptom} & \textbf{Root Cause} & \textbf{Resolution} & \textbf{Prevention Guard} \\
 \midrule
-\textbf{1. SIGKILL (Exit 137) on Alanine Dipeptide} & \texttt{phi = x[:, 0:1]} had shape \texttt{(N,1)}; adding to \texttt{(N,)} broadcast to an \texttt{(N,N)} matrix ($830\text{ MB}$ on $120^2$ grid). & Changed \texttt{steric\_wall} to index \texttt{x[:, 0]} (1D shape \texttt{(N,)}), cutting runtime from OOM to $1.35\text{ s}$. & Added \texttt{assert ad(pts).shape == (2,)} in \path{test_research_upgrades.py}. \\
-\textbf{2. \texttt{pytest.ini} Config Shadowing Warning} & \texttt{pytest} emitted \texttt{WARNING: ignoring pytest config in pyproject.toml!} because legacy \texttt{pytest.ini} took precedence. & Removed redundant \texttt{pytest.ini}; \texttt{pytest} now loads \texttt{pyproject.toml} directly with zero warnings. & Monitor \texttt{pytest} header warnings in CI (\path{.github/workflows/ci.yml}). \\
-\textbf{3. Mangled GitHub Markdown Math} & CommonMark parsed \texttt{\_...\_} inside multi-subscript inline \texttt{\$...\$} as italics before MathJax ran; \texttt{\textbackslash operatorname} unsupported. & Replaced \texttt{\textbackslash operatorname} with \texttt{\textbackslash text}; ensured $\le 1$ underscore per inline \texttt{\$...\$} span and dedicated \texttt{\$\$} blocks. & Automated regex audit verifying $0$ multi-underscore inline spans across \texttt{.md}/\texttt{.ipynb}. \\
-\textbf{4. Visual Overlaps in Camera-Ready PDF} & Missing \texttt{zorder=12} let particles draw over Fig.~3(c) badge; negative \texttt{\textbackslash vspace} caused caption collisions; main-conference footer. & Raised badge \texttt{zorder=12}, removed negative \texttt{\textbackslash vspace} hacks, separated Table~1 and Fig.~1, updated workshop footer. & Visual page-by-page PDF inspection after every LaTeX compile. \\
-\textbf{5. Sandbox \texttt{git} \& CI Portability} & macOS \path{/usr/bin/git} shim failed under sandboxed \texttt{xcode-select}; SSH signing key unavailable in CI/sandbox. & Used CommandLineTools \texttt{git} locally and added Ubuntu GitHub Actions CI (\texttt{ci.yml}) testing Python 3.10 \& 3.11. & Decouple CI test execution from local developer signing/GPU state. \\
-\textbf{6. Post-Review Sampler, Metric \& MPS Bugs} & Default \texttt{sigma=1.5, kappa=1.0} silently overrode neural outputs; default clipping broke stationarity; \texttt{.numpy()} crashed on MPS; Euclidean $\mathcal{W}_1$ ignored $\pm\pi$ torus seam. & Set \texttt{sigma=kappa=max\_grad\_norm=None}, moved tracker tensors to \texttt{x.device} with \texttt{.cpu().numpy()}, added \path{calc_torus_sliced_w1}, and calibrated all claims. & Added 3 dedicated regression tests (\texttt{12/12} passing on MPS/CPU). \\
+\textbf{1. SIGKILL (Exit 137) on Periodic Torus} & \texttt{phi = x[:, 0:1]} had shape \texttt{(N,1)}; adding to \texttt{(N,)} broadcast to an \texttt{(N,N)} matrix ($830\text{ MB}$ on $120^2$ grid). & Indexed \texttt{x[:, 0]} (1D shape \texttt{(N,)}), cutting runtime from OOM to $1.3\text{ s}$. & \texttt{assert ad(pts).shape == (2,)} in \path{test_research_upgrades.py}. \\
+\addlinespace[4pt]
+\textbf{2. \texttt{pytest.ini} Config Shadowing} & Legacy \texttt{pytest.ini} shadowed \texttt{pyproject.toml} and emitted a startup warning. & Removed redundant \texttt{pytest.ini}; \texttt{pytest} loads \texttt{pyproject.toml} cleanly. & Check \texttt{pytest} headers in CI (\path{.github/workflows/ci.yml}). \\
+\addlinespace[4pt]
+\textbf{3. Mangled GitHub Markdown Math} & CommonMark parsed \texttt{\_...\_} in multi-subscript inline \texttt{\$...\$} as italics before MathJax; \texttt{\textbackslash operatorname} unsupported. & Switched to \texttt{\textbackslash text}; enforced $\le 1$ underscore per inline \texttt{\$...\$} and dedicated \texttt{\$\$} blocks. & Automated regex check across \texttt{.md}/\texttt{.ipynb}. \\
+\addlinespace[4pt]
+\textbf{4. Camera-Ready PDF Overlaps} & Missing \texttt{zorder=12} obscured Fig.~3(c) badge; negative \texttt{\textbackslash vspace} cramped captions; wrong footer. & Raised badge \texttt{zorder=12}, removed negative \texttt{\textbackslash vspace}, separated Table~1 and Fig.~1, fixed footer. & Visual page-by-page PDF review after every compile. \\
+\addlinespace[4pt]
+\textbf{5. Sandbox \texttt{git} \& CI Portability} & macOS \path{/usr/bin/git} shim failed under sandboxed \texttt{xcode-select}; SSH signing unavailable in CI. & Used CommandLineTools \texttt{git} locally; added Ubuntu CI (\texttt{ci.yml}) on Python 3.10 \& 3.11. & Decouple CI execution from local signing/GPU state. \\
+\addlinespace[4pt]
+\textbf{6. Sampler Defaults, Clipping \& MPS} & Default \texttt{sigma=1.5, kappa=1.0} overrode neural heads; default clipping broke stationarity; \texttt{.numpy()} crashed on MPS; Euclidean $\mathcal{W}_1$ ignored $\pm\pi$ seam. & Set \texttt{sigma}, \texttt{kappa}, \texttt{max\_grad\_norm} to \texttt{None}; moved trackers to \texttt{x.device} with \texttt{.cpu().numpy()}; added \path{calc_torus_sliced_w1}. & Added MPS end-to-end and seam-invariance regression tests. \\
+\addlinespace[4pt]
+\textbf{7. Autograd Leak \& Unequal $N \neq M$} & Neural sampling retained $5{,}212$ autograd nodes over 100 steps; \path{calc_sliced_w1} required equal sample counts. & Detached per-step drift and states (\texttt{.detach()}); fell back to \path{scipy.stats.wasserstein_distance} when $N \neq M$. & Asserted \texttt{grad\_fn is None} and $3$-vs-$4$ sample $\mathcal{W}_1$ in tests. \\
 \bottomrule
 \end{tabularx}
 \end{table}
