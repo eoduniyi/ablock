@@ -52,7 +52,7 @@ A Case Study in Clifford Neural Score Dynamics (\texttt{A-Block})}}
 \maketitle
 
 \begin{abstract}
-Workshop papers in scientific machine learning frequently ship as fragile prototypes: flat scripts with hardcoded CPU tensors, unconstrained neural heads that diverge from theoretical assumptions, single-snapshot evaluations, and undocumented visual or metric pipelines. While sufficient to demonstrate an initial idea, such prototypes resist extension, verification, and community adoption. Using \texttt{A-Block}---a 2D and direct-sum $2K$-D Clifford Geometric Algebra ($\operatorname{Cl}(2,0)$) neural score-matching framework originally accepted at the ML4PS Workshop at NeurIPS 2026---as a concrete case study, this technical report documents a systematic, four-pillar methodology for upgrading a workshop prototype into a research-grade scientific software system. We detail how closing the gap between Fokker--Planck theory and neural parameterization (\texttt{MeasurePreservingCliffordNet}), upgrading numerical SDE integration from Euler--Maruyama to 2nd-order Heun, refactoring flat scripts into a backwards-compatible PEP~621 package (\texttt{import ablock}) with CUDA/MPS portability, and establishing physics-invariant unit tests and CI/CD pipelines yielded a $13.4\times$ reduction in Boltzmann Wasserstein error on the M\"uller--Brown surface and a $2.3\times$ reduction on the periodic Alanine Dipeptide $(\phi,\psi)$ torus in identical wall-clock time. We conclude with a transparent build/debugging diagnostics log of real failures caught during the upgrade and a reusable 10-point checklist for scientific ML practitioners.
+Workshop papers in scientific machine learning frequently ship as fragile prototypes: flat scripts with hardcoded CPU tensors, unconstrained neural heads that diverge from theoretical assumptions, single-snapshot evaluations, and undocumented visual or metric pipelines. While sufficient to demonstrate an initial idea, such prototypes resist extension, verification, and community adoption. Using \texttt{A-Block}---a 2D and direct-sum $2K$-D Clifford Geometric Algebra ($\operatorname{Cl}(2,0)$) neural score-matching framework originally accepted at the ML4PS Workshop at NeurIPS 2026---as a concrete case study, this technical report documents a systematic, four-pillar methodology for upgrading a workshop prototype into a research-grade scientific software system. We detail how closing the gap between Fokker--Planck theory and neural parameterization (\texttt{MeasurePreservingCliffordNet}), upgrading numerical SDE integration from Euler--Maruyama to 2nd-order Heun, refactoring flat scripts into a backwards-compatible PEP~621 package (\texttt{import ablock}) with CUDA/MPS portability, and establishing physics-invariant unit tests and CI/CD pipelines. On single-seed analytical-potential diagnostics with constant $\sigma$ and unclipped Heun integration, non-reversible Clifford drift reduces final Euclidean Sliced $\mathcal{W}_1$ from $0.2562$ to $0.0191$ on the M\"uller--Brown surface and reduces Periodic Torus Sliced $\mathcal{W}_1$ from $0.0629$ to $0.0293$ on a handcrafted 2D synthetic periodic Ramachandran-inspired torus (not a molecular dynamics simulation). We conclude with a transparent build/review diagnostics log of real defects caught during engineering and code review, alongside a reusable 10-point checklist for scientific ML practitioners.
 \end{abstract}
 
 \tableofcontents
@@ -138,35 +138,35 @@ Even when a continuous-time SDE preserves $\rho_{\text{B}}$, 1st-order explicit 
 \tilde{\mathbf{x}}_{t+1} &= \mathbf{x}_t + dt\,\mathbf{f}(\mathbf{x}_t) + \Delta\mathbf{W}_t, \\
 \mathbf{x}_{t+1} &= \mathbf{x}_t + \tfrac{1}{2}dt\,\bigl(\mathbf{f}(\mathbf{x}_t) + \mathbf{f}(\tilde{\mathbf{x}}_{t+1})\bigr) + \Delta\mathbf{W}_t,
 \end{align}
-with optional periodic wrapping $(\mathbf{x} + \pi) \bmod 2\pi - \pi$ onto the dihedral torus $[-\pi,\pi]^{2K}$ and gradient-norm clipping (\texttt{max\_grad\_norm=50.0}) to guard steep repulsive walls.
+with optional periodic wrapping $(\mathbf{x} + \pi) \bmod 2\pi - \pi$ onto the dihedral torus $[-\pi,\pi]^{2K}$. Importantly, gradient clipping is disabled by default (\texttt{max\_grad\_norm=None}) because rescaling $\nabla V$ without rescaling the thermal noise alters the continuous-time Fokker--Planck stationarity condition wherever clipping activates.
 
-\subsection{Canonical Physical Benchmarks and Time-Resolved Convergence}
-To move beyond terminal snapshots on one synthetic potential, we added two canonical benchmarks in \texttt{ablock/potentials.py} and \texttt{benchmarks/run\_measure\_preserving\_benchmark.py}:
+\subsection{Analytical Convergence Diagnostics and Periodic Torus Metrics}
+To move beyond terminal snapshots on one synthetic potential, we added two analytical 2D potentials in \texttt{ablock/potentials.py} and \path{benchmarks/run_measure_preserving_benchmark.py} evaluated with constant $\sigma$ (distinct from the separately unit-tested \texttt{MeasurePreservingCliffordNet}):
 \begin{enumerate}[leftmargin=18pt, itemsep=2pt]
-    \item \textbf{M\"uller--Brown Potential} (\texttt{scale=0.05}, $N=1{,}500$, $T=1{,}500$, $dt=0.002$, $k_B T=1.2$): Particles are initialized in the right-hand minimum $(0.623, 0.028)$ and must traverse two saddle barriers to equilibrate with the global minimum $(-0.558, 1.442)$.
-    \item \textbf{Periodic Alanine Dipeptide Torus} ($(\phi,\psi)\in[-\pi,\pi]^2$, $N=1{,}500$, $T=1{,}200$, $dt=0.01$, $k_B T=1.0$): $C^\infty$, strictly $2\pi$-periodic Ramachandran surface with four conformational wells ($C_{7\text{eq}}/\beta$, $\alpha_R$, $C_{7\text{ax}}$, $\alpha_L$) and a $\phi=0$ syn-eclipsed steric barrier.
+    \item \textbf{M\"uller--Brown Analytical Potential} (\texttt{scale=0.05}, $N=1{,}500$, $T=1{,}500$, $dt=0.002$, $k_B T=1.2$): Particles start in the right-hand minimum $(0.623, 0.028)$ and traverse two saddle barriers toward the global minimum $(-0.558, 1.442)$, scored via Euclidean Sliced $\mathcal{W}_1$.
+    \item \textbf{Handcrafted Synthetic Periodic Torus} ($(\phi,\psi)\in[-\pi,\pi]^2$, $N=1{,}500$, $T=1{,}200$, $dt=0.01$, $k_B T=1.0$): A $C^\infty$, strictly $2\pi$-periodic Ramachandran-inspired analytical surface (not an all-atom molecular dynamics simulation). Because Euclidean $\mathcal{W}_1$ treats points across the $\pm\pi$ seam as maximally distant, we introduced \path{calc_torus_sliced_w1}, embedding $(\phi,\psi)\mapsto(\cos\phi,\sin\phi,\cos\psi,\sin\psi)\in\mathbb{R}^4$ before projection.
 \end{enumerate}
 
-As shown in Figure~\ref{fig:convergence} and Table~\ref{tab:convergence}, enforcing Proposition~1 by construction paired with Heun integration resolves the mixed finite-time trade-off observed in the ML4PS prototype: Measure-Preserving A-Block strictly accelerates exact Boltzmann $\mathcal{W}_1(t)$ convergence in identical wall-clock time.
+As shown in Figure~\ref{fig:convergence} and Table~\ref{tab:convergence}, constant-rotor Heun dynamics reach lower final $\mathcal{W}_1$ than reversible Langevin in both single-seed analytical diagnostics; we make no controlled wall-clock or time-to-accuracy claim from single seeded runs.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.96\linewidth]{../../output/measure_preserving_benchmarks.png}
-\caption{Time-resolved Sliced 1-Wasserstein ($\mathcal{W}_1 \downarrow$) convergence against exact grid-based Boltzmann samples using 2nd-order Heun integration. On M\"uller--Brown (left), Measure-Preserving A-Block ($\sigma=2.5$) achieves $13.4\times$ lower final $\mathcal{W}_1$ ($0.0191$ vs.\ $0.2562$) and reaches Langevin's $t=1{,}500$ accuracy in under $450$ steps. On the periodic Alanine Dipeptide torus (right), A-Block ($\sigma=2.0$) achieves $2.3\times$ lower final $\mathcal{W}_1$ ($0.0588$ vs.\ $0.1350$) in identical wall-clock time.}
+\caption{Single-seed Sliced 1-Wasserstein ($\mathcal{W}_1 \downarrow$) convergence against exact grid-based Boltzmann samples using unclipped 2nd-order Heun integration on analytical potentials with constant $\sigma$. Left: M\"uller--Brown (Euclidean Sliced $\mathcal{W}_1$: $0.0191$ vs.\ $0.2562$). Right: Handcrafted synthetic periodic torus (Periodic Torus Sliced $\mathcal{W}_1$: $0.0293$ vs.\ $0.0629$).}
 \label{fig:convergence}
 \end{figure}
 
 \begin{table}[t]
 \centering
-\caption{Post-ML4PS Heun convergence benchmark summary (\texttt{output/measure\_preserving\_benchmarks.json}).}
+\caption{Post-ML4PS single-seed analytical Heun convergence diagnostics (\texttt{output/measure\_preserving\_benchmarks.json}).}
 \label{tab:convergence}
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{lcccc}
 \toprule
-\textbf{Benchmark (Heun Integrator)} & \textbf{Standard Langevin} $\mathcal{W}_1\downarrow$ & \textbf{Measure-Preserving A-Block} $\mathcal{W}_1\downarrow$ & \textbf{Gain} & \textbf{Wall-Clock} \\
+\textbf{Analytical Benchmark (Unclipped Heun)} & \textbf{Metric} & \textbf{Standard Langevin} $\downarrow$ & \textbf{Constant-Rotor A-Block} $\downarrow$ & \textbf{Ratio} \\
 \midrule
-M\"uller--Brown ($N=1{,}500, T=1{,}500$) & $0.2562$ & $\mathbf{0.0191}$ ($\sigma=2.5$) & $13.4\times$ & $1.03\text{ s}$ vs.\ $1.03\text{ s}$ \\
-Alanine Dipeptide Torus ($N=1{,}500, T=1{,}200$) & $0.1350$ & $\mathbf{0.0588}$ ($\sigma=2.0$) & $2.3\times$ & $1.35\text{ s}$ vs.\ $1.35\text{ s}$ \\
+M\"uller--Brown ($N=1{,}500, T=1{,}500$) & Euclidean Sliced $\mathcal{W}_1$ & $0.2562$ & $\mathbf{0.0191}$ ($\sigma=2.5$) & $13.4\times$ \\
+Synthetic Periodic Torus ($N=1{,}500, T=1{,}200$) & Periodic Torus Sliced $\mathcal{W}_1$ & $0.0629$ & $\mathbf{0.0293}$ ($\sigma=2.0$) & $2.1\times$ \\
 \bottomrule
 \end{tabular}%
 }
@@ -222,12 +222,13 @@ Transparently documenting build failures and subtle engineering bugs is one of t
 \textbf{3. Mangled GitHub Markdown Math} & CommonMark parsed \texttt{\_...\_} inside multi-subscript inline \texttt{\$...\$} as italics before MathJax ran; \texttt{\textbackslash operatorname} unsupported. & Replaced \texttt{\textbackslash operatorname} with \texttt{\textbackslash text}; ensured $\le 1$ underscore per inline \texttt{\$...\$} span and dedicated \texttt{\$\$} blocks. & Automated regex audit verifying $0$ multi-underscore inline spans across \texttt{.md}/\texttt{.ipynb}. \\
 \textbf{4. Visual Overlaps in Camera-Ready PDF} & Missing \texttt{zorder=12} let particles draw over Fig.~3(c) badge; negative \texttt{\textbackslash vspace} caused caption collisions; main-conference footer. & Raised badge \texttt{zorder=12}, removed negative \texttt{\textbackslash vspace} hacks, separated Table~1 and Fig.~1, updated workshop footer. & Visual page-by-page PDF inspection after every LaTeX compile. \\
 \textbf{5. Sandbox \texttt{git} \& CI Portability} & macOS \path{/usr/bin/git} shim failed under sandboxed \texttt{xcode-select}; SSH signing key unavailable in CI/sandbox. & Used CommandLineTools \texttt{git} locally and added Ubuntu GitHub Actions CI (\texttt{ci.yml}) testing Python 3.10 \& 3.11. & Decouple CI test execution from local developer signing/GPU state. \\
+\textbf{6. Post-Review Sampler, Metric \& MPS Bugs} & Default \texttt{sigma=1.5, kappa=1.0} silently overrode neural outputs; default clipping broke stationarity; \texttt{.numpy()} crashed on MPS; Euclidean $\mathcal{W}_1$ ignored $\pm\pi$ torus seam. & Set \texttt{sigma=kappa=max\_grad\_norm=None}, moved tracker tensors to \texttt{x.device} with \texttt{.cpu().numpy()}, added \path{calc_torus_sliced_w1}, and calibrated all claims. & Added 3 dedicated regression tests (\texttt{12/12} passing on MPS/CPU). \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \paragraph{Current CI/CD Verification Status.}
-Running \texttt{pytest tests/ -v} locally loads \texttt{pyproject.toml} with zero warnings and passes \textbf{10/10 tests in 1.43~seconds} across \path{tests/test_pipeline.py} (4~tests), \path{tests/test_research_upgrades.py} (4~tests), and \path{tests/test_package_and_device.py} (2~tests). JavaScript syntax verification (\texttt{node --check} on \path{interactive/magic_apertures/sketch.js}) exits cleanly with code~0. The GitHub Actions workflow (\path{.github/workflows/ci.yml}) mirrors this exact test matrix on \texttt{ubuntu-latest} for Python~3.10 and~3.11 using lightweight CPU PyTorch wheels to keep CI runtime under two minutes.
+Running \texttt{pytest tests/ -v} locally loads \texttt{pyproject.toml} with zero warnings and passes \textbf{12/12 tests} across \path{tests/test_pipeline.py} (4~tests), \path{tests/test_research_upgrades.py} (6~tests), and \path{tests/test_package_and_device.py} (2~tests, including end-to-end sampler execution on the active MPS/CPU accelerator). JavaScript syntax verification (\texttt{node --check} on \path{interactive/magic_apertures/sketch.js}) exits cleanly with code~0. The GitHub Actions workflow (\path{.github/workflows/ci.yml}) mirrors this exact test matrix on \texttt{ubuntu-latest} for Python~3.10 and~3.11 using lightweight CPU PyTorch wheels to keep CI runtime under two minutes.
 
 % ============================================================================
 \section{A Reusable 10-Point Upgrade Checklist}

@@ -92,10 +92,10 @@ These are finite-time results on a synthetic potential. The Boltzmann reference 
 ## Post-ML4PS Extensions (`import ablock`)
 
 Beyond the ML4PS workshop baseline, the `ablock` package adds:
-- **`MeasurePreservingCliffordNet`** (`ablock/models.py`): Enforces Proposition 1 by construction via a 1D level-set rotor $\sigma(V_\theta)$ and calibrated constant dilator $\kappa$, guaranteeing $\nabla \cdot J_{\text{irr}} = 0$ identically.
+- **`MeasurePreservingCliffordNet`** (`ablock/models.py`): Enforces Proposition 1 by construction via a 1D level-set rotor $\sigma(V_\theta)$ and calibrated constant dilator $\kappa$, verified via autograd unit tests to satisfy $\nabla \cdot J_{\text{irr}} = 0$.
 - **`DirectSumCliffordNet`** (`ablock/models.py`): Extends $\text{Cl}(2,0)$ to $2K$-dimensional dihedral spaces via $\bigoplus_{k=1}^K \text{Cl}(2,0)$ with linear $O(K \cdot N)$ basis scaling.
-- **2nd-Order Heun Integrator & Molecular Convergence Benchmarks** (`ablock/samplers.py`, `benchmarks/run_measure_preserving_benchmark.py`): Reduces rotational discretization drift on **Müller–Brown** (`0.0191` vs. `0.2562` $\mathcal{W}_1$, **13.4× lower**) and the periodic **Alanine Dipeptide $(\phi, \psi)$ Torus** (`0.0588` vs. `0.1350` $\mathcal{W}_1$, **2.3× lower**) in identical wall-clock time.
-- **Device Support & CI**: Auto-selects CUDA / Apple Silicon MPS / CPU via `ablock.get_device()` and runs automated tests via `.github/workflows/ci.yml`.
+- **2nd-Order Heun Integrator & Analytical Convergence Benchmarks** (`ablock/samplers.py`, `benchmarks/run_measure_preserving_benchmark.py`): Single-seed exploratory benchmarks using **analytical potentials and constant $\sigma$** (not a DSM-trained `MeasurePreservingCliffordNet`), with gradient clipping disabled by default (`max_grad_norm=None`). On the analytical **Müller–Brown** surface, constant-rotor A-Block ($\sigma = 2.5$) reaches `0.0191` vs. `0.2562` Euclidean Sliced $\mathcal{W}_1$; on a **handcrafted 2D synthetic periodic Ramachandran-inspired torus** (not a molecular dynamics simulation), constant-rotor A-Block ($\sigma = 2.0$) reaches `0.0293` vs. `0.0629` **Periodic Torus Sliced $\mathcal{W}_1$**. These single-seed runs do not constitute a controlled timing or time-to-accuracy study.
+- **Device Support & CI**: Auto-selects CUDA / Apple Silicon MPS / CPU via `ablock.get_device()`, tested end-to-end across samplers and automated via `.github/workflows/ci.yml`.
 
 <p align="center">
   <img src="output/measure_preserving_benchmarks.png" width="100%" alt="Müller-Brown and Alanine Dipeptide Heun Convergence" />

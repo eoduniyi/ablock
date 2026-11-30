@@ -187,15 +187,17 @@
       </div>
     </div>
 
-    <h2>Measure-Preserving Convergence (Post-ML4PS Extensions)</h2>
+    <h2>Analytical Heun Convergence Benchmarks (Post-ML4PS Extensions)</h2>
     <p style="color: var(--muted);">
-      Enforcing Proposition 1 by construction (<code>MeasurePreservingCliffordNet</code> with level-set rotor
-      <code>&sigma;(V_&theta;)</code>) paired with 2nd-order Heun rotational integration accelerates exact Boltzmann
-      convergence on both the 2D M&uuml;ller&ndash;Brown surface (<strong>13.4&times; lower W1</strong>) and the
-      periodic Alanine Dipeptide <code>(&phi;, &psi;)</code> torus (<strong>2.3&times; lower W1</strong>) in identical wall-clock time.
+      Single-seed exploratory convergence runs using <strong>analytical potentials and constant <code>&sigma;</code></strong>
+      with 2nd-order Heun integration (unclipped; separate from the unit-tested <code>MeasurePreservingCliffordNet</code>).
+      On the 2D M&uuml;ller&ndash;Brown surface, constant-rotor A-Block (<code>&sigma; = 2.5</code>) reaches
+      <strong>0.0191 vs. 0.2562</strong> Euclidean Sliced W1; on a <strong>handcrafted 2D synthetic periodic
+      Ramachandran-inspired torus</strong> (not a molecular dynamics simulation), constant-rotor A-Block
+      (<code>&sigma; = 2.0</code>) reaches <strong>0.0293 vs. 0.0629</strong> Periodic Torus Sliced W1.
     </p>
     <div class="figure-block">
-      <img src="output/measure_preserving_benchmarks.png" alt="Muller-Brown and Alanine Dipeptide Convergence Curves" />
+      <img src="output/measure_preserving_benchmarks.png" alt="Muller-Brown and Synthetic Periodic Torus Heun Convergence Curves" />
     </div>
 
     <footer>
