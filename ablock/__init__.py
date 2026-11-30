@@ -26,6 +26,7 @@ from .samplers import (
 from .training import train_score_model
 from .metrics import (
     calc_sliced_w1,
+    calc_torus_sliced_w1,
     calc_fes_rmse,
     calc_basin_masks,
     calc_basin_coverage,
@@ -49,6 +50,7 @@ __all__ = [
     "simulate_measure_preserving_sde",
     "train_score_model",
     "calc_sliced_w1",
+    "calc_torus_sliced_w1",
     "calc_fes_rmse",
     "calc_basin_masks",
     "calc_basin_coverage",

@@ -25,18 +25,19 @@ def simulate_multiwell_ensemble(
       x_final, trajectory, elapsed_sec, stats_dict
     """
     x = x_init.clone()
+    dev = x.device
     num_agents = x.shape[0]
-    noise_amp = np.sqrt(2.0 * kBT * dt / gamma)
+    noise_amp = float(np.sqrt(2.0 * kBT * dt / gamma))
     
     trajectory = []
-    visited_BC = torch.zeros(num_agents, dtype=torch.bool)
-    last_basin = torch.zeros(num_agents, dtype=torch.long)
+    visited_BC = torch.zeros(num_agents, dtype=torch.bool, device=dev)
+    last_basin = torch.zeros(num_agents, dtype=torch.long, device=dev)
     transitions = 0
     
     t0 = time.time()
     for step in range(num_steps):
         if step % 2 == 0:
-            trajectory.append(x[0].detach().numpy().copy())
+            trajectory.append(x[0].detach().cpu().numpy().copy())
             
         if method == 'brownian':
             x = x + noise_amp * torch.randn_like(x)
@@ -90,8 +91,8 @@ def _wrap_torus(x):
 def simulate_measure_preserving_sde(
     potential_or_model,
     x_init,
-    sigma=1.5,
-    kappa=1.0,
+    sigma=None,
+    kappa=None,
     num_steps=2000,
     dt=0.005,
     kBT=1.0,
@@ -100,15 +101,26 @@ def simulate_measure_preserving_sde(
     periodic=False,
     is_neural_model=False,
     record_every=200,
-    max_grad_norm=50.0,
+    max_grad_norm=None,
 ):
     """
     Simulates overdamped non-reversible Clifford Langevin dynamics:
       dx = gamma^{-1} (sigma(V) I - kappa) grad V(x) dt + sqrt(2 kBT / gamma) dW_t
 
+    Coefficient resolution:
+      - When `is_neural_model=True`, `sigma=None` and `kappa=None` use the model's
+        own `(sigma, kappa)` outputs by default; passing explicit values overrides them.
+      - When `is_neural_model=False`, `sigma=None` defaults to `1.5` and `kappa=None`
+        defaults to `1.0`.
+
+    Stationarity note:
+      - `max_grad_norm` defaults to `None` (no clipping) so the continuous-time
+        Fokker-Planck stationarity condition is not silently altered. Enabling
+        `max_grad_norm` rescales the drift without rescaling noise and breaks exact
+        Boltzmann stationarity wherever clipping activates.
+
     Supports:
-      - `integrator='heun'` (2nd-order predictor-corrector for the drift, eliminating
-        O(dt^2) outward centrifugal truncation error from the rotational flow)
+      - `integrator='heun'` (2nd-order predictor-corrector for the drift)
       - `integrator='euler'` (standard Euler-Maruyama)
       - `periodic=True` (wraps coordinates onto [-pi, pi]^{2K} for dihedral tori)
       - Direct-sum 2K-dimensional spaces via `apply_direct_sum_clifford_rotor_dilator`
@@ -130,8 +142,10 @@ def simulate_measure_preserving_sde(
         else:
             V = potential_or_model(pos_req)
             gradV = torch.autograd.grad(V.sum(), pos_req)[0]
-            sig_use = sigma(V) if callable(sigma) else sigma
-            kap_use = kappa
+            sig_eff = 1.5 if sigma is None else sigma
+            kap_eff = 1.0 if kappa is None else kappa
+            sig_use = sig_eff(V) if callable(sig_eff) else sig_eff
+            kap_use = kap_eff
 
         if max_grad_norm is not None:
             gnorm = torch.linalg.norm(gradV, dim=1, keepdim=True).clamp(min=1e-8)

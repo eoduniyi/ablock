@@ -1,12 +1,14 @@
+import inspect
 import numpy as np
 import torch
-from src.potentials import MullerBrownPotential, AlanineDipeptideTorusPotential
-from src.models import (
+from ablock.potentials import MullerBrownPotential, AlanineDipeptideTorusPotential
+from ablock.models import (
     MeasurePreservingCliffordNet,
     DirectSumCliffordNet,
     apply_direct_sum_clifford_rotor_dilator,
 )
-from src.samplers import simulate_measure_preserving_sde
+from ablock.samplers import simulate_measure_preserving_sde
+from ablock.metrics import calc_sliced_w1, calc_torus_sliced_w1
 
 
 def test_measure_preserving_zero_circulatory_divergence():
@@ -82,3 +84,34 @@ def test_heun_integrator_and_torus_wrapping():
     assert x_final.max().item() <= np.pi + 1e-5
     assert 0 in snaps and 25 in snaps and 50 in snaps
     assert elapsed > 0
+
+
+def test_neural_model_coefficients_are_used_by_default():
+    """Regression test: simulate_measure_preserving_sde must use model's (sigma, kappa) by default."""
+    sig_params = inspect.signature(simulate_measure_preserving_sde).parameters
+    assert sig_params["sigma"].default is None
+    assert sig_params["kappa"].default is None
+    assert sig_params["max_grad_norm"].default is None
+
+    torch.manual_seed(7)
+    m1 = MeasurePreservingCliffordNet(hidden_dim=16, kappa=0.5, constant_sigma=0.0)
+    m2 = MeasurePreservingCliffordNet(hidden_dim=16, kappa=0.5, constant_sigma=2.5)
+    m2.V_net.load_state_dict(m1.V_net.state_dict())
+
+    x0 = torch.randn(32, 2)
+    torch.manual_seed(99)
+    x1, _, _ = simulate_measure_preserving_sde(m1, x0, num_steps=20, dt=0.01, is_neural_model=True)
+    torch.manual_seed(99)
+    x2, _, _ = simulate_measure_preserving_sde(m2, x0, num_steps=20, dt=0.01, is_neural_model=True)
+    assert not torch.allclose(x1, x2, atol=1e-4), "Model sigma/kappa outputs were ignored!"
+
+
+def test_torus_sliced_w1_seam_invariance():
+    """Regression test: points across the +/-pi seam are adjacent under calc_torus_sliced_w1."""
+    np.random.seed(0)
+    pts_pos = np.full((200, 2), np.pi - 0.01)
+    pts_neg = np.full((200, 2), -np.pi + 0.01)
+    w1_euclid = calc_sliced_w1(pts_pos, pts_neg)
+    w1_torus = calc_torus_sliced_w1(pts_pos, pts_neg)
+    assert w1_euclid > 3.0
+    assert w1_torus < 0.05, f"Expected near-zero torus W1 across +/-pi seam, got {w1_torus}"

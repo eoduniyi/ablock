@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """
-Post-ML4PS Research Benchmark:
-Measure-Preserving Clifford Score Dynamics (Proposition 1 by construction)
-with 2nd-order Heun rotational integration on:
+Post-ML4PS Analytical Benchmark:
+Constant-sigma non-reversible Clifford Langevin dynamics with 2nd-order Heun
+integration (no gradient clipping) on two synthetic 2D analytical potentials:
   1. Classic 2D Müller-Brown Potential (3 minima, 2 saddle points)
-  2. Periodic 2D Alanine Dipeptide Ramachandran Torus (phi, psi) in [-pi, pi]^2
+  2. Handcrafted Periodic 2D Ramachandran-Inspired Torus Potential (phi, psi) in [-pi, pi]^2
+     (synthetic analytical surface, not an all-atom molecular dynamics simulation)
 
-Compares Standard Reversible Langevin (sigma = 0) vs. Measure-Preserving
-Non-Reversible A-Block (sigma > 0, constant or level-set sigma(V)) on:
-  - Time-resolved Sliced 1-Wasserstein convergence W1(t) against exact Boltzmann
-  - Target basin discovery & barrier crossing rate
+Note: This script evaluates analytical potentials with constant sigma (not a
+DSM-trained MeasurePreservingCliffordNet). Single-seed timings are logged for
+reference only and do not constitute a controlled timing or time-to-accuracy study.
 """
 
 import os
@@ -20,9 +20,9 @@ import torch
 import matplotlib.pyplot as plt
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from src.potentials import MullerBrownPotential, AlanineDipeptideTorusPotential
-from src.samplers import simulate_measure_preserving_sde
-from src.metrics import calc_sliced_w1
+from ablock.potentials import MullerBrownPotential, AlanineDipeptideTorusPotential
+from ablock.samplers import simulate_measure_preserving_sde
+from ablock.metrics import calc_sliced_w1, calc_torus_sliced_w1
 
 
 def sample_exact_boltzmann_grid(potential, domain, num_samples, kBT, grid_n=120):
@@ -58,7 +58,7 @@ def run_benchmark_pair(
 
     for label, sig in [
         ("Standard Langevin (sigma=0)", 0.0),
-        (f"Measure-Preserving A-Block (sigma={sigma_ablock})", sigma_ablock),
+        (f"Constant-Rotor A-Block (sigma={sigma_ablock})", sigma_ablock),
     ]:
         torch.manual_seed(42)
         np.random.seed(42)
@@ -73,14 +73,17 @@ def run_benchmark_pair(
             integrator='heun',
             periodic=periodic,
             record_every=record_every,
+            max_grad_norm=None,
         )
         snaps_by_method[label] = snaps
+        metric_fn = calc_torus_sliced_w1 if periodic else calc_sliced_w1
         w1_curve = {}
         for step, pts_np in sorted(snaps.items()):
             np.random.seed(123)
-            w1_curve[int(step)] = round(calc_sliced_w1(pts_np, gt_particles), 4)
+            w1_curve[int(step)] = round(metric_fn(pts_np, gt_particles), 4)
 
         results[label] = {
+            "metric": "torus_sliced_w1" if periodic else "euclidean_sliced_w1",
             "final_w1": w1_curve[num_steps],
             "w1_curve": w1_curve,
             "elapsed_sec": round(elapsed, 3),
@@ -140,9 +143,12 @@ def main():
 
     # Plot W1(t) convergence curves side-by-side
     fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.0), dpi=180)
-    for ax, (title, res) in zip(
+    for ax, (title, ylabel, res) in zip(
         axes,
-        [("Müller–Brown Convergence (Heun)", res_mb), ("Alanine Dipeptide Torus Convergence (Heun)", res_ad)],
+        [
+            ("Müller–Brown Analytical Potential (Heun)", "Euclidean Sliced W1 (↓)", res_mb),
+            ("Synthetic Periodic Torus Potential (Heun)", "Periodic Torus Sliced W1 (↓)", res_ad),
+        ],
     ):
         for label, data in res.items():
             steps = sorted(data["w1_curve"].keys())
@@ -152,7 +158,7 @@ def main():
             ax.plot(steps, vals, marker="o", ms=4, lw=2.0, color=color, ls=ls, label=label)
         ax.set_title(title, fontsize=10.5, fontweight="bold")
         ax.set_xlabel("Integration Step (t)")
-        ax.set_ylabel("Sliced 1-Wasserstein Distance (W1 ↓)")
+        ax.set_ylabel(ylabel)
         ax.legend(fontsize=8.5)
         ax.grid(alpha=0.3)
 

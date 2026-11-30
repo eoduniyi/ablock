@@ -3,13 +3,26 @@ import torch
 
 def calc_sliced_w1(pts_np, gt_particles, num_projections=64):
     """
-    Computes Sliced 1-Wasserstein Distance (W1) across 64 random 1D projections.
+    Computes Sliced 1-Wasserstein Distance (W1) across `num_projections` random 1D projections.
     """
-    projections = np.random.randn(num_projections, 2)
+    dim = pts_np.shape[1]
+    projections = np.random.randn(num_projections, dim)
     projections /= np.linalg.norm(projections, axis=1, keepdims=True)
     proj_gt = np.sort(np.dot(gt_particles, projections.T), axis=0)
     proj_sample = np.sort(np.dot(pts_np, projections.T), axis=0)
     return float(np.mean(np.abs(proj_gt - proj_sample)))
+
+
+def calc_torus_sliced_w1(pts_np, gt_particles, num_projections=64):
+    """
+    Computes a periodicity-respecting Sliced 1-Wasserstein Distance on the flat
+    torus T^d = [-pi, pi]^d by embedding each angle theta -> (cos(theta), sin(theta))
+    in R^{2d} before random unit projection. Points across the +/-pi seam have zero
+    artificial boundary discontinuity.
+    """
+    emb_sample = np.concatenate([np.cos(pts_np), np.sin(pts_np)], axis=1)
+    emb_gt = np.concatenate([np.cos(gt_particles), np.sin(gt_particles)], axis=1)
+    return calc_sliced_w1(emb_sample, emb_gt, num_projections=num_projections)
 
 
 def calc_fes_rmse(pts_np, potential_fn, kBT=0.6, bins=35):
