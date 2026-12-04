@@ -3,206 +3,536 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>A-Block: Clifford Score Dynamics</title>
+  <title>A-Block — Clifford Score Dynamics</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #070a16;
-      --panel: #0e1429;
-      --border: #1f2b4d;
-      --text: #e6edf8;
-      --muted: #93a4c7;
-      --gold: #f5c355;
-      --emerald: #10b981;
+      --bg: #faf9f6;
+      --surface: #ffffff;
+      --ink: #141413;
+      --ink-secondary: #5c5a54;
+      --ink-muted: #8a867e;
+      --rule: #e5e2da;
+      --rule-strong: #cfc9bc;
+      --accent: #1d4d3e;
     }
+
     * { box-sizing: border-box; }
+
+    html {
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
     body {
       margin: 0;
-      font-family: "Space Grotesk", -apple-system, BlinkMacSystemFont, sans-serif;
-      background: radial-gradient(circle at 50% 0%, #121b38 0%, var(--bg) 60%);
-      color: var(--text);
-      line-height: 1.6;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 15.5px;
+      line-height: 1.65;
     }
-    .container {
-      max-width: 980px;
-      margin: 0 auto;
-      padding: 48px 24px 72px;
-    }
-    .badge-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 20px;
-      font-family: "IBM Plex Mono", monospace;
-      font-size: 12px;
-    }
-    .badge {
-      padding: 5px 12px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: rgba(14, 20, 41, 0.85);
-      color: var(--text);
+
+    a {
+      color: inherit;
       text-decoration: none;
-      transition: border-color 0.2s, transform 0.15s;
     }
-    .badge:hover { border-color: var(--gold); transform: translateY(-1px); }
-    .badge.primary { border-color: var(--emerald); color: #a7f3d0; }
-    h1 {
-      font-size: clamp(2rem, 4.5vw, 3.1rem);
-      margin: 0 0 8px;
-      letter-spacing: -0.02em;
+
+    /* Top Navigation */
+    header {
+      border-bottom: 1px solid var(--rule);
     }
-    .subtitle {
-      color: var(--muted);
-      font-size: 1.05rem;
-      margin: 0 0 28px;
-    }
-    .hero-card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      overflow: hidden;
-      margin-bottom: 32px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
-    }
-    .hero-card img {
-      width: 100%;
-      display: block;
-    }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 18px;
-      margin: 28px 0 40px;
-    }
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 20px;
+
+    .nav-inner {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 20px 28px;
       display: flex;
-      flex-direction: column;
+      align-items: center;
       justify-content: space-between;
+      gap: 24px;
     }
-    .card h3 {
-      margin: 0 0 8px;
-      font-size: 1.12rem;
-      color: var(--gold);
-    }
-    .card p {
-      margin: 0 0 16px;
-      font-size: 0.94rem;
-      color: var(--muted);
-    }
-    .btn {
-      display: inline-block;
+
+    .wordmark {
       font-family: "IBM Plex Mono", monospace;
       font-size: 12.5px;
-      padding: 9px 14px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: #162040;
-      color: var(--text);
-      text-decoration: none;
-      text-align: center;
-      transition: background 0.2s, border-color 0.2s;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink);
     }
-    .btn:hover { background: #1e2c57; border-color: var(--gold); }
-    .figure-block {
-      background: #ffffff;
-      border-radius: 12px;
-      padding: 16px;
-      margin-top: 16px;
+
+    nav {
+      display: flex;
+      gap: 24px;
+      font-size: 13.5px;
+      color: var(--ink-secondary);
     }
-    .figure-block img {
+
+    nav a {
+      transition: color 0.15s ease;
+    }
+
+    nav a:hover {
+      color: var(--ink);
+    }
+
+    /* Main Column */
+    main {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 72px 28px 96px;
+    }
+
+    .prose-col {
+      max-width: 720px;
+    }
+
+    .eyebrow {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 11.5px;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      margin: 0 0 18px;
+    }
+
+    h1 {
+      font-family: "Newsreader", Georgia, serif;
+      font-weight: 400;
+      font-size: clamp(2.4rem, 5vw, 3.4rem);
+      line-height: 1.1;
+      letter-spacing: -0.025em;
+      margin: 0 0 20px;
+      color: var(--ink);
+    }
+
+    .lead {
+      font-size: 17px;
+      line-height: 1.6;
+      color: var(--ink-secondary);
+      margin: 0 0 28px;
+    }
+
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 8px 28px;
+      font-size: 13.5px;
+      color: var(--ink-secondary);
+      padding-bottom: 32px;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .meta-row strong {
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    /* Action Links */
+    .action-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 28px;
+      padding: 22px 0 48px;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 12.5px;
+    }
+
+    .action-links a {
+      color: var(--ink);
+      border-bottom: 1px solid var(--rule-strong);
+      padding-bottom: 2px;
+      transition: border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .action-links a:hover {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    /* Editorial Figures */
+    figure {
+      margin: 0 0 72px;
+    }
+
+    .figure-frame {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      padding: 14px;
+    }
+
+    .figure-frame.dark {
+      background: #090b12;
+      border-color: #1f222e;
+      padding: 10px;
+    }
+
+    .figure-frame img {
       width: 100%;
       display: block;
     }
-    h2 {
-      font-size: 1.45rem;
-      margin: 40px 0 12px;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 8px;
+
+    figcaption {
+      margin-top: 14px;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--ink-secondary);
+      max-width: 720px;
     }
+
+    figcaption .fig-label {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 11.5px;
+      color: var(--ink);
+      letter-spacing: 0.04em;
+      margin-right: 8px;
+    }
+
+    /* Sections */
+    section {
+      padding-top: 56px;
+      border-top: 1px solid var(--rule);
+      margin-bottom: 64px;
+    }
+
+    .section-grid {
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      gap: 40px;
+      align-items: start;
+    }
+
+    h2 {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 11.5px;
+      font-weight: 500;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      margin: 6px 0 0;
+    }
+
+    h3 {
+      font-family: "Newsreader", Georgia, serif;
+      font-weight: 400;
+      font-size: 1.55rem;
+      line-height: 1.25;
+      letter-spacing: -0.015em;
+      margin: 0 0 12px;
+      color: var(--ink);
+    }
+
+    p {
+      margin: 0 0 18px;
+      color: var(--ink-secondary);
+    }
+
     code {
       font-family: "IBM Plex Mono", monospace;
-      background: rgba(255, 255, 255, 0.07);
-      padding: 2px 6px;
-      border-radius: 4px;
-      font-size: 0.9em;
+      font-size: 0.86em;
+      color: var(--ink);
+      background: #efede7;
+      padding: 1.5px 5px;
+      border-radius: 3px;
     }
-    footer {
-      margin-top: 56px;
-      padding-top: 20px;
-      border-top: 1px solid var(--border);
+
+    /* Editorial Index List (Demos & Artifacts) */
+    .index-list {
+      border-top: 1px solid var(--rule);
+    }
+
+    .index-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 24px;
+      padding: 20px 0;
+      border-bottom: 1px solid var(--rule);
+      transition: padding-left 0.15s ease;
+    }
+
+    .index-item:hover {
+      padding-left: 6px;
+    }
+
+    .index-item:hover .item-title {
+      color: var(--accent);
+    }
+
+    .item-title {
+      font-family: "Newsreader", Georgia, serif;
+      font-size: 1.28rem;
+      color: var(--ink);
+      display: block;
+      margin-bottom: 4px;
+      transition: color 0.15s ease;
+    }
+
+    .item-desc {
+      font-size: 14px;
+      color: var(--ink-secondary);
+      display: block;
+    }
+
+    .item-arrow {
       font-family: "IBM Plex Mono", monospace;
       font-size: 12px;
-      color: var(--muted);
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+
+    /* Booktabs-style Table */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 24px 0 12px;
+      font-size: 13.5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    thead th {
+      text-align: left;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      padding: 10px 12px 10px 0;
+      border-top: 1.5px solid var(--ink);
+      border-bottom: 1px solid var(--rule-strong);
+    }
+
+    tbody td {
+      padding: 12px 12px 12px 0;
+      border-bottom: 1px solid var(--rule);
+      color: var(--ink-secondary);
+    }
+
+    tbody td:first-child {
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: 1.5px solid var(--ink);
+    }
+
+    .num {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 12.5px;
+    }
+
+    .best {
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--rule);
+      padding: 28px 28px 48px;
+      max-width: 1000px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 16px;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+
+    @media (max-width: 760px) {
+      main { padding: 48px 20px 72px; }
+      .nav-inner { padding: 16px 20px; }
+      nav { gap: 16px; font-size: 13px; }
+      .section-grid { grid-template-columns: 1fr; gap: 16px; }
+      .index-item { flex-direction: column; gap: 8px; }
     }
   </style>
 </head>
 <body>
-  <main class="container">
-    <div class="badge-row">
-      <a class="badge primary" href="paper/main.pdf">ML4PS @ NeurIPS 2026 PDF</a>
-      <a class="badge" href="https://openreview.net/forum?id=t1UaaGEPJB">OpenReview</a>
-      <a class="badge" href="https://github.com/eoduniyi/ablock">GitHub Repository</a>
-      <a class="badge" href="notebooks/00_ablock_guided_tour_and_sketches.ipynb">Guided Tour Notebook</a>
+  <header>
+    <div class="nav-inner">
+      <a class="wordmark" href="#">A-Block</a>
+      <nav>
+        <a href="#demos">Demos</a>
+        <a href="#benchmarks">Benchmarks</a>
+        <a href="paper/main.pdf">Paper</a>
+        <a href="docs/research_engineering_report/report.pdf">Report</a>
+        <a href="https://github.com/eoduniyi/ablock">GitHub</a>
+      </nav>
     </div>
+  </header>
 
-    <h1>A-Block: Clifford Score Dynamics</h1>
-    <p class="subtitle">
-      Erick Oduniyi &middot; MIT / Intelligent Interfaces Group &middot;
-      2D and Direct-Sum 2K-D Clifford Geometric Algebra <code>Cl(2,0)</code> rotor-dilator score dynamics
-    </p>
-
-    <div class="hero-card">
-      <img src="paper/d.png" alt="A-Block Multi-Aperture Active Form Ensemble" />
-    </div>
-
-    <h2>Interactive Browser Demos</h2>
-    <div class="grid">
-      <div class="card">
-        <div>
-          <h3>Bioluminescent Petri-Dish Typography</h3>
-          <p>
-            Live <code>p5.js</code> multi-aperture simulation featuring <strong>Ad Astra per Aspera</strong>
-            (4-line, 2-line, and 1-line layouts via <code>[L]</code>) plus <em>MAGIC</em>, <em>LOVE</em>, and live typing.
-          </p>
-        </div>
-        <a class="btn" href="interactive/magic_apertures/index.html">Launch Petri-Dish Visualizer &rarr;</a>
+  <main>
+    <div class="prose-col">
+      <p class="eyebrow">ML4PS @ NeurIPS 2026 &middot; Research Release</p>
+      <h1>A-Block: Clifford Score Dynamics</h1>
+      <p class="lead">
+        A two-dimensional and direct-sum 2<em>K</em>-D Clifford Geometric Algebra
+        <code>Cl(2,0)</code> rotor-dilator framework for score-based particle exploration,
+        Fokker&ndash;Planck stationarity analysis, and active form dynamics.
+      </p>
+      <div class="meta-row">
+        <span><strong>Erick Oduniyi</strong></span>
+        <span>MIT / Intelligent Interfaces Group</span>
+        <span>Cambridge, MA</span>
       </div>
-
-      <div class="card">
-        <div>
-          <h3>Point Measures vs. Proximity Graphs</h3>
-          <p>
-            Interactive comparison of <code>O(N&sup2;)</code> pairwise interaction graphs against
-            <code>O(N)</code> empirical point measures evolving in a shared Clifford score field.
-          </p>
-        </div>
-        <a class="btn" href="interactive/proposition1_visualizer/index.html">Launch Scaling Visualizer &rarr;</a>
+      <div class="action-links">
+        <a href="paper/main.pdf">Camera-Ready PDF &nearr;</a>
+        <a href="https://openreview.net/forum?id=t1UaaGEPJB">OpenReview &nearr;</a>
+        <a href="https://github.com/eoduniyi/ablock">Source Code &nearr;</a>
+        <a href="docs/research_engineering_report/report.pdf">Engineering Report &nearr;</a>
+        <a href="notebooks/00_ablock_guided_tour_and_sketches.ipynb">Guided Notebook &nearr;</a>
       </div>
     </div>
 
-    <h2>Analytical Heun Convergence Benchmarks (Post-ML4PS Extensions)</h2>
-    <p style="color: var(--muted);">
-      Single-seed exploratory convergence runs using <strong>analytical potentials and constant <code>&sigma;</code></strong>
-      with 2nd-order Heun integration (unclipped; separate from the unit-tested <code>MeasurePreservingCliffordNet</code>).
-      On the 2D M&uuml;ller&ndash;Brown surface, constant-rotor A-Block (<code>&sigma; = 2.5</code>) reaches
-      <strong>0.0191 vs. 0.2562</strong> Euclidean Sliced W1; on a <strong>handcrafted 2D synthetic periodic
-      Ramachandran-inspired torus</strong> (not a molecular dynamics simulation), constant-rotor A-Block
-      (<code>&sigma; = 2.0</code>) reaches <strong>0.0293 vs. 0.0629</strong> Periodic Torus Sliced W1.
-    </p>
-    <div class="figure-block">
-      <img src="output/measure_preserving_benchmarks.png" alt="Muller-Brown and Synthetic Periodic Torus Heun Convergence Curves" />
-    </div>
+    <figure>
+      <div class="figure-frame dark">
+        <img src="paper/d.png" alt="A-Block multi-aperture active form ensemble" />
+      </div>
+      <figcaption>
+        <span class="fig-label">FIG 01</span>
+        Multi-aperture particle ensemble (<em>A</em><sub>1</sub>&ndash;<em>A</em><sub>5</sub>) evolving under
+        prescribed geometric fields inside circular containment dishes. Interactive browser simulations are
+        available below.
+      </figcaption>
+    </figure>
 
-    <footer>
-      A-Block &middot; Licensed under CC BY 4.0 &middot; <code>pip install -e .</code> &rarr; <code>import ablock</code>
-    </footer>
+    <section id="demos">
+      <div class="section-grid">
+        <h2>Interactive Demos</h2>
+        <div>
+          <h3>Browser-based particle simulations</h3>
+          <p>
+            Two lightweight <code>p5.js</code> instruments built to inspect non-reversible contour
+            circulation and point-measure dynamics directly in the browser.
+          </p>
+          <div class="index-list">
+            <a class="index-item" href="interactive/magic_apertures/index.html">
+              <div>
+                <span class="item-title">Bioluminescent Petri-Dish Typography</span>
+                <span class="item-desc">
+                  Multi-aperture simulation featuring <em>Ad Astra per Aspera</em> (4-line, 2-line, and
+                  panoramic 1-line layouts via <code>[L]</code>), <em>MAGIC</em>, and live keyboard input.
+                </span>
+              </div>
+              <span class="item-arrow">LAUNCH &nearr;</span>
+            </a>
+            <a class="index-item" href="interactive/proposition1_visualizer/index.html">
+              <div>
+                <span class="item-title">Point Measures vs. Proximity Graphs</span>
+                <span class="item-desc">
+                  Conceptual comparison of <code>O(N&sup2;)</code> pairwise interaction graphs against
+                  <code>O(N)</code> empirical point measures evolving in a shared scalar field.
+                </span>
+              </div>
+              <span class="item-arrow">LAUNCH &nearr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="benchmarks">
+      <div class="section-grid">
+        <h2>Post-ML4PS Extensions</h2>
+        <div>
+          <h3>Analytical Heun convergence diagnostics</h3>
+          <p>
+            Beyond the ML4PS workshop baseline, the <code>ablock</code> package adds
+            <code>MeasurePreservingCliffordNet</code> (enforcing
+            <code>&nabla;&middot;J_irr = 0</code> via a 1D level-set rotor <code>&sigma;(V_&theta;)</code>),
+            <code>DirectSumCliffordNet</code> for 2<em>K</em>-D dihedral spaces, and an unclipped 2nd-order
+            Heun integrator.
+          </p>
+          <p>
+            The figure and table below show single-seed exploratory runs using <strong>analytical potentials
+            and constant <code>&sigma;</code></strong> (separate from the unit-tested neural network). The
+            torus benchmark uses a handcrafted 2D synthetic periodic Ramachandran-inspired surface evaluated
+            with a periodicity-respecting torus sliced W<sub>1</sub> metric, not an all-atom molecular simulation.
+          </p>
+
+          <table>
+            <thead>
+              <tr>
+                <th>Analytical Benchmark (Unclipped Heun)</th>
+                <th>Metric</th>
+                <th>Langevin (&sigma;=0)</th>
+                <th>A-Block (Const. &sigma;)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>M&uuml;ller&ndash;Brown (N=1,500, T=1,500)</td>
+                <td>Euclidean Sliced W<sub>1</sub></td>
+                <td class="num">0.2562</td>
+                <td class="num best">0.0191 (&sigma;=2.5)</td>
+              </tr>
+              <tr>
+                <td>Synthetic Periodic Torus (N=1,500, T=1,200)</td>
+                <td>Torus Sliced W<sub>1</sub></td>
+                <td class="num">0.0629</td>
+                <td class="num best">0.0293 (&sigma;=2.0)</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <figure style="margin: 28px 0 0;">
+            <div class="figure-frame">
+              <img src="output/measure_preserving_benchmarks.png" alt="Analytical Heun convergence curves" />
+            </div>
+            <figcaption>
+              <span class="fig-label">FIG 02</span>
+              Single-seed Sliced 1-Wasserstein convergence against grid-based Boltzmann reference samples.
+              Single-seed runs do not establish a controlled wall-clock or time-to-accuracy study.
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="artifacts">
+      <div class="section-grid">
+        <h2>Artifacts</h2>
+        <div>
+          <div class="index-list">
+            <a class="index-item" href="paper/main.pdf">
+              <div>
+                <span class="item-title">ML4PS @ NeurIPS 2026 Camera-Ready Manuscript</span>
+                <span class="item-desc">Five-page main paper, references, and standardized non-convex glyph appendix.</span>
+              </div>
+              <span class="item-arrow">PDF &nearr;</span>
+            </a>
+            <a class="index-item" href="docs/research_engineering_report/report.pdf">
+              <div>
+                <span class="item-title">From Research Prototype to Research-Grade Software</span>
+                <span class="item-desc">Seven-page technical report covering architecture, testing, CI/CD, and review diagnostics.</span>
+              </div>
+              <span class="item-arrow">PDF &nearr;</span>
+            </a>
+            <a class="index-item" href="notebooks/00_ablock_guided_tour_and_sketches.ipynb">
+              <div>
+                <span class="item-title">Guided Tour &amp; Minimal Sketch Implementations</span>
+                <span class="item-desc">Pre-executed Jupyter notebook with five self-contained sketches and codebase map.</span>
+              </div>
+              <span class="item-arrow">IPYNB &nearr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
+
+  <footer>
+    <span>A-BLOCK &middot; MIT / INTELLIGENT INTERFACES GROUP</span>
+    <span><code>pip install -e .</code> &rarr; <code>import ablock</code> &middot; CC BY 4.0</span>
+  </footer>
 </body>
 </html>
