@@ -9,7 +9,9 @@
 Official implementation for **"A-Block: Clifford Score Dynamics"** by **Erick Oduniyi**, presented at the *Machine Learning and the Physical Sciences (ML4PS) Workshop at NeurIPS*.
 
 <p align="center">
-  <img src="paper/d.png" width="100%" alt="A-Block Multi-Aperture Active Form Ensemble (MAGIC)" />
+  <a href="https://eoduniyi.github.io/ablock/interactive/magic_apertures/index.html">
+    <img src="output/magic_apertures_hero.gif" width="100%" alt="A-Block Multi-Aperture Active Form Ensemble (MAGIC)" />
+  </a>
 </p>
 
 ---
