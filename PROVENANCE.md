@@ -14,7 +14,6 @@ This document records the provenance of the physical parameters, network hyperpa
 | **Figure 1** (3-Basin Kinetic Trap Benchmark) | `output/figure1_annotated_benchmark.pdf` | `reproduce_table1_and_figure1.py` | Seed `42` ($N=2,000, T=1,000, \Delta t = 0.015$) |
 | **Figure 2** (`A1`–`A5` `"MAGIC"` Apertures) | `paper/d.png` | `interactive/magic_apertures/sketch.js` | p5.js multi-aperture bioluminescent simulation |
 | **Figure 3 & Metrics** (`'G'` Glyph Benchmark) | `output/figure3_typography_benchmark.pdf`, `output/typography_metrics.json` | `reproduce_typography_figure3.py` | Seed `42` ($N=1,200, T=4,000, \Delta t = 2.0$) |
-| **Interactive Complexity Sketch** | `interactive/proposition1_visualizer/` | `interactive/proposition1_visualizer/sketch.js` | Conceptual all-pairs graph ($O(N^2)$) vs. independent field evaluations ($O(N)$); the latter applies to both A-Block and Langevin and is not a measured runtime comparison |
 
 ---
 

@@ -110,7 +110,7 @@ Beyond the ML4PS workshop baseline, the `ablock` package adds:
 - `ablock/` — Canonical Python package (`import ablock`: models, potentials, samplers, DSM trainer, metrics, and CUDA/MPS device helper). `src/` is preserved as a backwards-compatible re-export shim for ML4PS scripts.
 - `benchmarks/` — Post-ML4PS convergence benchmarks on Müller–Brown and the Alanine Dipeptide torus.
 - [`notebooks/00_ablock_guided_tour_and_sketches.ipynb`](notebooks/00_ablock_guided_tour_and_sketches.ipynb) — **Start Here:** Self-contained intuition builder with 5 minimal Python sketches, pre-rendered visual outputs, and a guided map to the codebase (`01` and `02` provide focused benchmark notebooks).
-- `interactive/` & `index.html` — GitHub Pages landing page and browser-based `p5.js` sketches (`magic_apertures/` with *Ad Astra per Aspera* 4-line/2-line/1-line layouts, and `proposition1_visualizer/`). The $O(N)$ field-evaluation cost applies to both A-Block and standard Langevin in this benchmark.
+- `interactive/` & `index.html` — GitHub Pages landing page and browser-based `p5.js` sketch (`magic_apertures/` with *MAGIC* and *Ad Astra per Aspera* 4-line/2-line/1-line layouts).
 - `paper/` — LaTeX source (`main.tex`) and compiled manuscript (`main.pdf`).
 - [`reproducibility.md`](reproducibility.md) & [`provenance.md`](provenance.md) — Mathematical derivations, Fokker–Planck stationarity analysis, and parameter provenance.
 
